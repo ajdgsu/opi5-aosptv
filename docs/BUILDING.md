@@ -86,12 +86,16 @@ their release metadata are left untouched; no automatic migration is performed.
 public GitHub namespace `https://github.com/mrworf/`. Override it with a URL
 prefix ending in `/` when validating another mirror.
 
-The controller itself lives at `https://github.com/ajdgsu/opi5-aosptv`. A
-project that the controller carries its own commits in is forked under the
-same account and named by the `opi5-ajdgsu` remote, whose base comes from
-`OPI5_AJDGSU_GIT_BASE` (default `https://github.com/ajdgsu/`). The kernel
-package `device/opi/opi5_pro-kernel` is such a fork; the shared components
-stay on the `mrworf` namespace.
+The controller itself lives at `https://github.com/ajdgsu/opi5-aosptv`.
+
+The kernel package `device/opi/opi5_pro-kernel` carries controller commits (the
+boot script among them), so `bootstrap.sh` does not fetch it at all:
+`tools/stage-kernel-package.sh` publishes the `kernel-package/` tree as a local
+bare repository under `remotes/` and points a local manifest at it, the same
+way the Plus product target is staged. A sync therefore always lands on the
+tree this checkout carries and never on a fork that lags behind it. Edit
+`kernel-package/`, not the staged copy under `sources/`. The remaining
+components come from the pinned public manifest.
 
 When this repository is nested below an existing Android checkout, bootstrap
 seeds a separate repo tool installation from the parent and still creates an

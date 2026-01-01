@@ -72,6 +72,10 @@ else
   rm -f "$MANIFEST_DIR/gapps.xml" "$MANIFEST_DIR/widevine.xml"
 fi
 
+# The kernel package carries controller commits, so it is staged locally for
+# both boards instead of being fetched from GitHub.
+"$ROOT/tools/stage-kernel-package.sh" --source "$SOURCE" --remotes "$ROOT/remotes"
+
 # Stage the board's local project before the sync so the sync fetches it.
 if [[ -n $OPI5_DEVICE_TARGET ]]; then
   "$ROOT/tools/stage-device-target.sh" --source "$SOURCE" --remotes "$ROOT/remotes"

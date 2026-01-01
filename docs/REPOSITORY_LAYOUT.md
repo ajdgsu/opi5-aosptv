@@ -3,8 +3,11 @@
 The `ajdgsu/opi5-aosptv` controller owns bootstrap, build, validation, and
 release policy. Android checkouts live under `sources/`, optional machine-local
 configuration under `local/`, and completed images under `releases/`. Local
-publication mirrors may live under `remotes/`. These generated and local paths
+publication mirrors may live under `remotes/`. Those generated and local paths
 are ignored by Git.
+
+`kernel-package/` is tracked: it is the source of the `device/opi/opi5_pro-kernel`
+project, which `bootstrap.sh` stages from this tree instead of fetching it.
 
 Modified Android components use the `opi5-aosptv-` repository prefix followed
 by their Android repo name, for example
