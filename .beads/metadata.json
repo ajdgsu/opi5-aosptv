@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "opi5_aosptv",
+  "project_id": "ab5c78ea-9a07-415e-879a-f7281a83799f"
+}
