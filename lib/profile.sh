@@ -6,6 +6,9 @@ opi5_resolve_profile() {
   OPI5_PROFILE=
   OPI5_WIDEVINE=
   OPI5_VARIANT=
+  # Board and target may also come from the environment; keep them.
+  OPI5_BOARD=${OPI5_BOARD:-}
+  OPI5_TARGET=${OPI5_TARGET:-}
   local profile_explicit=false widevine_explicit=false
   local config="$root/local/customization/profile.conf"
 
@@ -29,6 +32,8 @@ opi5_resolve_profile() {
       --with-widevine) OPI5_WIDEVINE=enabled; widevine_explicit=true; shift ;;
       --without-widevine) OPI5_WIDEVINE=disabled; widevine_explicit=true; shift ;;
       --variant) OPI5_VARIANT=${2:-}; shift 2 ;;
+      --board) OPI5_BOARD=${2:-}; shift 2 ;;
+      --target) OPI5_TARGET=${2:-}; shift 2 ;;
       *) echo "Unknown option: $1" >&2; return 2 ;;
     esac
   done

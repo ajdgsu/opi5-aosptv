@@ -1,0 +1,4 @@
+# The Orange Pi 5 Plus carries two RTL8125 2.5GbE ports on PCIe. The shared
+# defconfig only ships the driver as a module, and trim-kernel-modules.sh drops
+# modules outside its whitelist, so build it in.
+CONFIG_R8169=y

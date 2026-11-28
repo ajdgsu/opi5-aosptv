@@ -13,10 +13,12 @@ printf 'packages/modules/Wifi\0cafebabe\n'
 EOF
 chmod +x "$TEST_ROOT/.repo/repo/repo"
 
-first=$("$ROOT/tools/source-build-id.sh" "$TEST_ROOT" oss disabled userdebug)
-second=$("$ROOT/tools/source-build-id.sh" "$TEST_ROOT" oss disabled userdebug)
+first=$("$ROOT/tools/source-build-id.sh" "$TEST_ROOT" oss disabled userdebug opi5)
+second=$("$ROOT/tools/source-build-id.sh" "$TEST_ROOT" oss disabled userdebug opi5)
 [[ $first == "$second" && $first =~ ^[0-9a-f]{16}$ ]]
-different=$("$ROOT/tools/source-build-id.sh" "$TEST_ROOT" oss disabled user)
+different=$("$ROOT/tools/source-build-id.sh" "$TEST_ROOT" oss disabled user opi5)
 [[ $first != "$different" ]]
+other_board=$("$ROOT/tools/source-build-id.sh" "$TEST_ROOT" oss disabled userdebug opi5-plus)
+[[ $first != "$other_board" ]]
 
 echo "build identity tests passed"

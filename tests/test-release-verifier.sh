@@ -22,6 +22,7 @@ cp "$KERNEL_OUT/arch/arm64/boot/Image" "$PACKAGE_DIR/Image"
 printf 'dtb\n' > "$KERNEL_OUT/arch/arm64/boot/dts/rockchip/rk3588s-orangepi-5.dtb"
 cp "$KERNEL_OUT/arch/arm64/boot/dts/rockchip/rk3588s-orangepi-5.dtb" \
   "$PACKAGE_DIR/rk3588s-orangepi-5.dtb"
+printf 'fdtfile=rk3588s-orangepi-5.dtb\n' > "$PACKAGE_DIR/config.txt"
 touch "$PRODUCT_OUT/boot.img" "$PRODUCT_OUT/system.img" "$PRODUCT_OUT/vendor.img" \
   "$OSS_PRODUCT_OUT/boot.img" "$OSS_PRODUCT_OUT/system.img" "$OSS_PRODUCT_OUT/vendor.img"
 touch "$SOURCE/vendor/gapps_tv/arm64/arm64-vendor.mk"
@@ -295,5 +296,23 @@ if env PATH="$MOCK_BIN:$PATH" OPI5_KERNEL_PACKAGE_DIR="$PACKAGE_DIR" \
   echo "Missing variant images were accepted" >&2
   exit 1
 fi
+
+# A board whose boot configuration names another device tree is rejected.
+PLUS_DTB="$KERNEL_OUT/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5-plus.dtb"
+printf 'dtb\n' > "$PLUS_DTB"
+cp "$PLUS_DTB" "$PACKAGE_DIR/rk3588-orangepi-5-plus.dtb"
+printf 'fdtfile=rk3588-orangepi-5-plus.dtb\n' > "$PACKAGE_DIR/config.txt"
+if env PATH="$MOCK_BIN:$PATH" OPI5_KERNEL_PACKAGE_DIR="$PACKAGE_DIR" \
+    "$ROOT/tools/verify-release.sh" --profile custom --widevine disabled --variant user \
+    --build-id test-build --source "$SOURCE" --android-out "$VARIANT_OUT" \
+    --kernel-out "$KERNEL_OUT" >/dev/null 2>&1; then
+  echo "Boot configuration with the wrong device tree was accepted" >&2
+  exit 1
+fi
+env PATH="$MOCK_BIN:$PATH" OPI5_KERNEL_PACKAGE_DIR="$PACKAGE_DIR" \
+  "$ROOT/tools/verify-release.sh" --profile custom --widevine disabled --variant user \
+  --build-id test-build --source "$SOURCE" --android-out "$VARIANT_OUT" \
+  --kernel-out "$KERNEL_OUT" --dtb rk3588-orangepi-5-plus.dtb \
+  --product "Orange Pi 5 Plus" >/dev/null
 
 echo "release verifier tests passed"

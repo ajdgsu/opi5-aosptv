@@ -3,14 +3,20 @@ set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$ROOT/lib/profile.sh"
+source "$ROOT/lib/board.sh"
 source "$ROOT/lib/release-signing.sh"
 source "$ROOT/lib/build-output.sh"
 opi5_resolve_profile "$ROOT" "$@"
+opi5_resolve_board "$ROOT"
 opi5_require_adb_key "$ROOT"
 
 SOURCE_SLOT=$(opi5_source_slot)
 SOURCE="$ROOT/sources/$SOURCE_SLOT"
 [[ -d "$SOURCE/.repo" ]] || { echo "Run ./bootstrap.sh first" >&2; exit 2; }
+if [[ -n $OPI5_DEVICE_TARGET && ! -d $SOURCE/$OPI5_DEVICE_TARGET ]]; then
+  echo "Run ./bootstrap.sh --board $OPI5_BOARD first to stage $OPI5_DEVICE_TARGET" >&2
+  exit 2
+fi
 ADB_KEY_SOURCE="$ROOT/config/adb/adbkey.pub"
 ADB_KEY_STAGE="$SOURCE/.opi5-config/adbkey.pub"
 mkdir -p "$(dirname "$ADB_KEY_STAGE")"
@@ -40,20 +46,48 @@ export TMPDIR="$OPI5_ANDROID_OUT/opi5/tmp"
 export TMP="$TMPDIR" TEMP="$TMPDIR" GOCACHE="$OPI5_ANDROID_OUT/opi5/go-cache"
 KERNEL_ROOT="$SOURCE/kernel/opi/rk3588"
 KERNEL_OUT="$OPI5_ANDROID_OUT/kernel/opi5"
-KERNEL_PACKAGE="$OPI5_ANDROID_OUT/opi5/kernel-package"
+KERNEL_PACKAGE="$OPI5_ANDROID_OUT/opi5/kernel-package$OPI5_KERNEL_PACKAGE_SUFFIX"
 STATIC_KERNEL="$SOURCE/device/opi/opi5_pro-kernel"
 mkdir -p "$TMPDIR" "$GOCACHE" "$KERNEL_OUT" "$KERNEL_PACKAGE"
+
+# Board patches are committed locally so the source project stays clean for the
+# release verifier. A fixed identity and date keep the resulting build ID stable.
+if [[ -n $OPI5_KERNEL_PATCH ]]; then
+  if git -C "$KERNEL_ROOT" apply --check "$OPI5_KERNEL_PATCH" 2>/dev/null; then
+    git -C "$KERNEL_ROOT" apply "$OPI5_KERNEL_PATCH"
+    dts_path=$(sed -n 's|^+++ b/||p' "$OPI5_KERNEL_PATCH" | head -n1)
+    GIT_AUTHOR_NAME=opi5 GIT_AUTHOR_EMAIL=opi5@builder \
+    GIT_COMMITTER_NAME=opi5 GIT_COMMITTER_EMAIL=opi5@builder \
+    GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z" \
+      git -C "$KERNEL_ROOT" commit -q -m "opi5: raise the 2.4 GHz CPU OPP ceiling on Orange Pi 5 Plus" \
+      -- "$dts_path"
+  elif ! git -C "$KERNEL_ROOT" apply --check --reverse "$OPI5_KERNEL_PATCH" 2>/dev/null; then
+    echo "Kernel patch does not apply: $OPI5_KERNEL_PATCH" >&2
+    exit 2
+  fi
+fi
 
 CLANG_BIN="$SOURCE/prebuilts/clang/host/linux-x86/clang-r596125/bin"
 export PATH="$CLANG_BIN:$PATH"
 make -C "$KERNEL_ROOT" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 android_orangepi5_defconfig
+if [[ -n $OPI5_KERNEL_FRAGMENT ]]; then
+  "$KERNEL_ROOT/scripts/kconfig/merge_config.sh" -O "$KERNEL_OUT" \
+    "$KERNEL_OUT/.config" "$OPI5_KERNEL_FRAGMENT"
+  make -C "$KERNEL_ROOT" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+  grep -qx 'CONFIG_R8169=y' "$KERNEL_OUT/.config" || {
+    echo "Kernel fragment did not enable CONFIG_R8169 for $OPI5_BOARD" >&2; exit 2;
+  }
+fi
 "$ROOT/tools/trim-kernel-modules.sh" "$KERNEL_ROOT" "$KERNEL_OUT"
 make -C "$KERNEL_ROOT" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 -j26 Image dtbs modules
 "$ROOT/tools/write-kernel-module-list.sh" "$KERNEL_OUT"
 rsync -a --delete --exclude=.git/ "$STATIC_KERNEL/" "$KERNEL_PACKAGE/"
 install -m 0644 "$KERNEL_OUT/arch/arm64/boot/Image" "$KERNEL_PACKAGE/Image"
-install -m 0644 "$KERNEL_OUT/arch/arm64/boot/dts/rockchip/rk3588s-orangepi-5.dtb" \
-  "$KERNEL_PACKAGE/rk3588s-orangepi-5.dtb"
+install -m 0644 "$KERNEL_OUT/arch/arm64/boot/dts/rockchip/$OPI5_DTB" "$KERNEL_PACKAGE/$OPI5_DTB"
+if [[ -n $OPI5_UBOOT_FRAGMENT ]]; then
+  "$ROOT/tools/build-uboot.sh" --output "$KERNEL_PACKAGE/u-boot-rockchip.bin"
+fi
+opi5_write_boot_config "$KERNEL_PACKAGE"
 python3 "$ROOT/tools/render-boot-script.py" \
   --input "$KERNEL_PACKAGE/boot.cmd" \
   --output "$KERNEL_PACKAGE/boot.scr" \
@@ -76,22 +110,22 @@ export OPI5_PRODUCT_PROFILE_MK="$PROFILE_MK"
 export OPI5_ADB_KEYS=".opi5-config/adbkey.pub"
 export OPI5_KERNEL_BUILD_OUT="$KERNEL_OUT"
 export OPI5_KERNEL_PACKAGE_DIR="$KERNEL_PACKAGE"
-OPI5_SOURCE_ID=$("$ROOT/tools/source-build-id.sh" "$SOURCE" "$OPI5_PROFILE" "$OPI5_WIDEVINE" "$OPI5_VARIANT")
+OPI5_SOURCE_ID=$("$ROOT/tools/source-build-id.sh" "$SOURCE" "$OPI5_PROFILE" "$OPI5_WIDEVINE" "$OPI5_VARIANT" "$OPI5_BOARD")
 export BUILD_NUMBER="OPI5.$OPI5_SOURCE_ID"
 export BUILD_USERNAME=opi5
 export BUILD_HOSTNAME=builder
 
 cd "$SOURCE"
 source build/envsetup.sh
-if [[ $OPI5_PROFILE == oss ]]; then
-  lunch "aosp_opi5_tv_oss-cp2a-$OPI5_VARIANT"
-else
-  lunch "aosp_opi5_tv_custom-cp2a-$OPI5_VARIANT"
-fi
+lunch "aosp_opi5_tv_${OPI5_PROFILE}${OPI5_PRODUCT_SUFFIX}-cp2a-$OPI5_VARIANT"
 # BUILD_NUMBER is not a complete Ninja dependency for every partition's
 # build.prop. Reinstall the product tree for both variants so incremental
 # builds cannot mix system and vendor identities from different releases.
 m -j26 installclean
+# boot.img is the only product of this build that differs between boards, and
+# both boards share one output tree. Its dependencies (the kernel package)
+# change path, so make cannot see the difference by timestamp alone.
+rm -f "$OPI5_PRODUCT_OUT/boot.img"
 if [[ $OPI5_VARIANT == user ]]; then
   m -j26 target-files-package sign_target_files_apks img_from_target_files
   "$ROOT/tools/sign-release-images.sh" \
@@ -102,14 +136,21 @@ else
   m -j26 bootimage systemimage vendorimage
 fi
 RELEASE_STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-IMAGE_PATH="$OPI5_PRODUCT_OUT/OrangePi_5-Android17-TV-${OPI5_PROFILE}-${OPI5_VARIANT}-widevine-${OPI5_ENABLE_WIDEVINE}-${RELEASE_STAMP}.img"
+IMAGE_PATH="$OPI5_PRODUCT_OUT/${OPI5_IMAGE_PREFIX}-Android17-TV-${OPI5_PROFILE}-${OPI5_VARIANT}-widevine-${OPI5_ENABLE_WIDEVINE}-${OPI5_TARGET}-${RELEASE_STAMP}.img"
 OPI5_IMAGE_PATH="$IMAGE_PATH" \
   "$ROOT/tools/assemble-image.sh" --product-out "$OPI5_PRODUCT_OUT"
 "$ROOT/tools/verify-release.sh" \
   --profile "$OPI5_PROFILE" --widevine "$OPI5_WIDEVINE" --variant "$OPI5_VARIANT" \
-  --build-id "$OPI5_SOURCE_ID" --source "$SOURCE" --android-out "$OPI5_ANDROID_OUT" --kernel-out "$KERNEL_OUT"
+  --build-id "$OPI5_SOURCE_ID" --source "$SOURCE" --android-out "$OPI5_ANDROID_OUT" --kernel-out "$KERNEL_OUT" \
+  --dtb "$OPI5_DTB" --product "$OPI5_PRODUCT_LABEL"
 "$ROOT/tools/write-release-metadata.sh" \
   --profile "$OPI5_PROFILE" --widevine "$OPI5_WIDEVINE" --variant "$OPI5_VARIANT" \
   --build-id "$OPI5_SOURCE_ID" \
   --source "$SOURCE" --android-out "$OPI5_ANDROID_OUT" --image "$IMAGE_PATH" \
-  --output-dir "$ROOT/releases/${OPI5_PROFILE}-${OPI5_VARIANT}-widevine-${OPI5_ENABLE_WIDEVINE}-${RELEASE_STAMP}"
+  --dtb "$OPI5_DTB" --product "$OPI5_PRODUCT_LABEL" --target "$OPI5_TARGET" \
+  --output-dir "$ROOT/releases/${OPI5_BOARD}-${OPI5_PROFILE}-${OPI5_VARIANT}-widevine-${OPI5_ENABLE_WIDEVINE}-${RELEASE_STAMP}"
+# opiboot is recreated from scratch by every bootimage build and is never an
+# input of a later build; the tmp tree is pure scratch.
+rm -rf "$OPI5_PRODUCT_OUT/opiboot"
+find "$TMPDIR" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + 2>/dev/null || true
+printf 'Image: %s\n' "$IMAGE_PATH"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
   <remote name="opi5-public" fetch="@PUBLIC_GIT_BASE@" />
-  <remote name="opi-upstream" fetch="https://github.com/dvab-sarma/" />
+  <remote name="opi-upstream" fetch="@UPSTREAM_GIT_BASE@" />
 
   <remove-project name="platform/build" optional="true" />
   <remove-project name="platform/build/soong" optional="true" />

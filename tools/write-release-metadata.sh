@@ -2,6 +2,7 @@
 set -euo pipefail
 
 PROFILE= WIDEVINE= VARIANT= BUILD_ID= SOURCE= IMAGE= OUTPUT_DIR= ANDROID_OUT=
+DTB=rk3588s-orangepi-5.dtb PRODUCT="Orange Pi 5" TARGET=nvme
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --profile) PROFILE=${2:-}; shift 2 ;;
@@ -12,11 +13,14 @@ while [[ $# -gt 0 ]]; do
     --android-out) ANDROID_OUT=${2:-}; shift 2 ;;
     --image) IMAGE=${2:-}; shift 2 ;;
     --output-dir) OUTPUT_DIR=${2:-}; shift 2 ;;
+    --dtb) DTB=${2:-}; shift 2 ;;
+    --product) PRODUCT=${2:-}; shift 2 ;;
+    --target) TARGET=${2:-}; shift 2 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
-for value in PROFILE WIDEVINE VARIANT BUILD_ID SOURCE IMAGE OUTPUT_DIR; do
+for value in PROFILE WIDEVINE VARIANT BUILD_ID SOURCE IMAGE OUTPUT_DIR DTB PRODUCT TARGET; do
   [[ -n ${!value} ]] || { echo "Missing required release metadata option" >&2; exit 2; }
 done
 for tool in awk basename jq realpath sha256sum stat; do
@@ -59,9 +63,10 @@ jq -n \
   --arg variant "$VARIANT" \
   --arg build_id "$BUILD_ID" \
   --arg signing "$(if [[ $VARIANT == user ]]; then printf release; else printf development; fi)" \
-  --arg product "Orange Pi 5" \
+  --arg product "$PRODUCT" \
   --arg android_product "opi5_pro" \
-  --arg dtb "rk3588s-orangepi-5.dtb" \
+  --arg target "$TARGET" \
+  --arg dtb "$DTB" \
   --arg image_name "$IMAGE_NAME" \
   --arg image_path "$(path_of "$IMAGE")" \
   --arg image_sha256 "$(hash_of "$IMAGE")" \
@@ -89,6 +94,7 @@ jq -n \
     signing: $signing,
     product: $product,
     android_product: $android_product,
+    target: $target,
     dtb: $dtb,
     source_manifest: {file: "source-manifest.xml", sha256: $manifest_sha256},
     artifacts: {

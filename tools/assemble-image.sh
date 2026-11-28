@@ -12,7 +12,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -n $PRODUCT_OUT ]] || { echo "Missing --product-out" >&2; exit 2; }
-for tool in fallocate sfdisk dd mkfs.ext4 sgdisk sha256sum jq; do
+for tool in truncate sfdisk dd mkfs.ext4 sgdisk sha256sum jq; do
   command -v "$tool" >/dev/null || { echo "Missing host tool: $tool" >&2; exit 2; }
 done
 for part in boot system vendor; do
@@ -23,10 +23,19 @@ UBOOT=${OPI5_KERNEL_PACKAGE_DIR:?}/u-boot-rockchip.bin
 
 profile=${OPI5_BUILD_PROFILE:-unknown}
 widevine=${OPI5_ENABLE_WIDEVINE:-false}
+prefix=${OPI5_IMAGE_PREFIX:-OrangePi_5}
+size_mib=${OPI5_IMAGE_SIZE_MIB:-19456}
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
-IMAGE=${OPI5_IMAGE_PATH:-$PRODUCT_OUT/OrangePi_5-Android17-TV-${profile}-widevine-${widevine}-${stamp}.img}
+IMAGE=${OPI5_IMAGE_PATH:-$PRODUCT_OUT/$prefix-Android17-TV-${profile}-widevine-${widevine}-${stamp}.img}
 [[ ! -e $IMAGE ]] || { echo "Refusing to overwrite $IMAGE" >&2; exit 2; }
-fallocate -l 19456MiB "$IMAGE"
+# The image must at least reach past the userdata start; the remaining space
+# becomes the userdata filesystem.
+minimum_sectors=$(( OPI5_USERDATA_START + OPI5_ALIGNMENT_SECTORS ))
+(( size_mib * 2048 >= minimum_sectors )) || {
+  echo "Image size ${size_mib}MiB is smaller than the fixed partition layout" >&2; exit 2;
+}
+# Sparse file: only the written partitions occupy host space.
+truncate -s "${size_mib}MiB" "$IMAGE"
 opi5_emit_sfdisk_layout "$IMAGE" | sfdisk "$IMAGE"
 for spec in "boot:$OPI5_BOOT_SIZE" "system:$OPI5_SYSTEM_SIZE" "vendor:$OPI5_VENDOR_SIZE"; do
   name=${spec%%:*}; sectors=${spec#*:}; bytes=$(stat -c %s "$PRODUCT_OUT/$name.img")

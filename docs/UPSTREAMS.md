@@ -34,3 +34,17 @@ upstream recorded here.
 
 Unmodified projects referenced directly by the manifest remain pinned to their
 original upstream repositories and do not get redundant project forks.
+
+Host-only sources are cloned under `remotes/` and pinned by commit or tag
+instead of being manifest projects:
+
+| Tool | Upstream | Pin |
+| --- | --- | --- |
+| Orange Pi 5 Plus U-Boot | `https://github.com/u-boot/u-boot` | tag `v2026.10` |
+| RK3588 BL31/DDR/SPL blobs | `https://github.com/armbian/rkbin` | `98f106532c684c1741c10d027566bfd3662a4698` |
+| `rkdeveloptool` | `https://github.com/rockchip-linux/rkdeveloptool` | `304f073752fd25c854e1bcf05d8e7f925b1f4e14` |
+
+The two RK3588 U-Boot patches in `config/uboot/patches` are copied from
+`https://github.com/armbian/build` at
+`dff8ebe2f9bda19fe3f042f8d7563350602968cd`; the build recipe follows its
+`config/boards/orangepi5-plus.conf`.

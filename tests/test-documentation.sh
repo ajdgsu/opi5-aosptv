@@ -54,6 +54,15 @@ grep -Fq '740a3e026decde4788ab0020c78b71d45d2b75f817275b72c39da3dd059387db' READ
 grep -Fq '4aed2f691df64a7b0fea25a6b8c80183c6dc520e049dac0178defa1d6472228f' README.md
 grep -Fq 'local/customization/gapps.xml' docs/CUSTOMIZATION.md
 grep -Fq 'local/customization/widevine.xml' docs/CUSTOMIZATION.md
+grep -Fq './build-plus-emmc.sh --profile oss --variant userdebug' README.md
+grep -Fq 'Orange Pi 5 Plus' docs/BUILDING.md
+grep -Fq 'OPI5_IMAGE_SIZE_MIB=6144' docs/BUILDING.md
+grep -Fq 'OPI5_GITHUB_PREFIX' docs/BUILDING.md
+grep -Fq 'opi5-plus-opp-24ghz.patch' docs/BUILDING.md
+grep -Fq 'overclock beyond the RK3588 rating' docs/BUILDING.md
+grep -Fq 'hold the MASKROM button' docs/FLASHING.md
+grep -Fq 'https://github.com/armbian/rkbin' docs/UPSTREAMS.md
+grep -Fq 'https://github.com/rockchip-linux/rkdeveloptool' docs/UPSTREAMS.md
 
 vendor_repo="$ROOT/sources/oss/vendor/opi"
 device_repo="$ROOT/sources/oss/device/opi/opi5_pro"

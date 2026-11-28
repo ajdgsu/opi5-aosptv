@@ -1,0 +1,26 @@
+--- a/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5-plus.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5-plus.dts
+@@ -413,3 +413,23 @@
+ 		remote-endpoint = <&hdmi1_in_vp1>;
+ 	};
+ };
++
++/*
++ * The RK3588 rating goes to 2.4 GHz on the A76 clusters. The shared table
++ * already carries the point but only at the default 1.0 V ceiling; the board
++ * regulators allow 1.05 V, which is what Armbian's known-good
++ * rockchip-rk3588-opp-oc-24ghz overlay uses. This is not an overclock.
++ */
++&cluster1_opp_table {
++	opp-2400000000 {
++		opp-supported-hw = <0xff 0xffff>;
++		opp-microvolt = <1050000 1050000 1050000>;
++	};
++};
++
++&cluster2_opp_table {
++	opp-2400000000 {
++		opp-supported-hw = <0xff 0xffff>;
++		opp-microvolt = <1050000 1050000 1050000>;
++	};
++};

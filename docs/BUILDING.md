@@ -4,7 +4,9 @@
 
 Install the Android `repo` launcher and the normal Android build prerequisites,
 plus `git`, `python3`, `rsync`, `sfdisk`, `sgdisk`, `mtools`, `e2fsprogs`, and
-`jq`.  The checkout and all output remain below this RAID-backed repository.
+`jq`.  The Orange Pi 5 Plus path additionally needs `aarch64-linux-gnu-gcc`,
+`patch`, and the `libusb` development files.  The checkout and all output
+remain below this RAID-backed repository.
 
 Configure the ignored repository-local ADB public key first.  Then bootstrap
 and build one of the supported profiles.  Parallelism is fixed at `-j26`.
@@ -93,6 +95,56 @@ old `.ko` files in an incremental output directory cannot enter `vendor.img`.
 Because the kernel uses `CONFIG_MODVERSIONS`, always deploy its matching
 `boot.img` and `vendor.img` together.
 
+## Orange Pi 5 Plus
+
+`--board opi5-plus` selects the Orange Pi 5 Plus. The product keeps
+`PRODUCT_DEVICE=opi5_pro` so it shares the output tree, `system.img` and
+`vendor.img` with the Orange Pi 5; only `boot.img` and the U-Boot are rebuilt.
+`--target` selects the boot medium (`emmc`, `sdcard`, `nvme`, `usb`) and
+defaults to `emmc` for this board.
+
+The image is a small eMMC installer: the default `OPI5_IMAGE_SIZE_MIB=6144`
+leaves about 2.5 GiB of userdata, and the maskrom writer grows userdata to the
+real flash capacity afterwards. Override the variable for a different size; the
+image must stay above the fixed partition layout.
+
+U-Boot is built from mainline `u-boot` tag `v2026.10` with the upstream Orange
+Pi 5 Plus port, the two RK3588 cold-boot patches Armbian carries, and the
+`rk3588_bl31_v1.48.elf` / `rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.20_20250926.bin`
+blobs from `armbian/rkbin`. Sources are cached under `remotes/`, output under
+`out/opi5/uboot`. `tools/verify-uboot.py` rejects an image without the Plus
+device tree or one that would overlap the boot partition.
+
+U-Boot has no `LLVM=1` support and is compiled with `aarch64-linux-gnu-gcc`,
+which must be installed. Its host tools still call the OpenSSL ENGINE API that
+OpenSSL 4 removed; when the default `libcrypto` lacks it, the script links the
+host tools against `libcrypto.so.3` through a local symlink directory.
+
+The kernel additionally merges `config/kernel/opi5-plus.fragment` so the two
+RTL8125 ports get `CONFIG_R8169`, and applies
+`config/kernel/opi5-plus-opp-24ghz.patch`. That patch enables the 2.4 GHz A76
+operating point on both big clusters at the 1.05 V regulator ceiling, the same
+values as Armbian's `rockchip-rk3588-opp-oc-24ghz` overlay; it is not an
+overclock beyond the RK3588 rating. The patch is committed into the kernel
+checkout so the release verifier still sees a clean tree.
+
+Audio routing, CEC and Bluetooth settings are still inherited from the Orange
+Pi 5 Pro product and are not yet retargeted.
+
+```bash
+./bootstrap.sh --profile oss --board opi5-plus
+./build-plus-emmc.sh --profile oss --variant userdebug
+```
+
+## Downloads
+
+AOSP is fetched from the Tsinghua mirror by default; GitHub is used directly.
+Override with `OPI5_AOSP_MANIFEST_URL`, `OPI5_REPO_URL`, or
+`OPI5_GITHUB_PREFIX` (a proxy prefix such as `https://ghfast.top/`). A transfer
+slower than `OPI5_DL_SLOW_BYTES` for `OPI5_DL_SLOW_SECONDS` aborts; the failing
+URL is printed and the script waits for you to route that domain before
+retrying, up to `OPI5_DL_RETRIES` attempts.
+
 ## Controller checks
 
 Run the fast controller-level checks before a long build:
@@ -108,6 +160,8 @@ bash tests/test-release-metadata.sh
 bash tests/test-flash-command.sh
 bash tests/test-flicky-install-access.sh
 bash tests/test-kernel-module-selection.sh
+bash tests/test-board.sh
+bash tests/test-emmc-maskrom.sh
 bash tests/test-documentation.sh
 ```
 

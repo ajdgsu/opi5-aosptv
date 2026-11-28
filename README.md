@@ -119,8 +119,17 @@ SELinux-enforcing images. Its first build automatically creates local signing
 keys that must be backed up and retained; see
 [Building](docs/BUILDING.md#build-variants).
 
-See [Building](docs/BUILDING.md) for prerequisites and outputs. To supply your
-own additional components, use the interface described in
+The Orange Pi 5 Plus is a separate board with its own device tree, U-Boot and
+eMMC boot configuration. Build its eMMC image with:
+
+```bash
+./bootstrap.sh --profile oss --board opi5-plus
+./build-plus-emmc.sh --profile oss --variant userdebug
+```
+
+The script prints a guarded maskrom write command; add `--flash` to run it.
+See [Building](docs/BUILDING.md#orange-pi-5-plus) for prerequisites and outputs.
+To supply your own additional components, use the interface described in
 [Customizing the build](docs/CUSTOMIZATION.md).
 
 Repository provenance is recorded in [Component repositories and

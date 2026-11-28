@@ -1,0 +1,11 @@
+# The board defconfig enables neither standard-boot defaults nor the FAT and
+# partition commands, so the boot.scr on the boot partition would never be
+# found. Enable the whole chain explicitly.
+CONFIG_BOOTSTD_FULL=y
+CONFIG_BOOTSTD_DEFAULTS=y
+CONFIG_CMD_SOURCE=y
+CONFIG_CMD_BOOTI=y
+CONFIG_CMD_FAT=y
+CONFIG_CMD_PART=y
+CONFIG_EFI_PARTITION=y
+CONFIG_DOS_PARTITION=y

@@ -3,11 +3,19 @@ set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$ROOT/lib/profile.sh"
+source "$ROOT/lib/board.sh"
+source "$ROOT/lib/mirrors.sh"
+source "$ROOT/lib/download-guard.sh"
 opi5_resolve_profile "$ROOT" "$@"
+opi5_resolve_board "$ROOT"
 opi5_require_adb_key "$ROOT"
 
-command -v repo >/dev/null || { echo "Android repo launcher is required" >&2; exit 2; }
-PUBLIC_BASE=${OPI5_PUBLIC_GIT_BASE:-https://github.com/mrworf/}
+if ! command -v repo >/dev/null; then
+  echo "Android repo launcher is required; install it from $OPI5_REPO_URL" >&2
+  exit 2
+fi
+PUBLIC_BASE=${OPI5_PUBLIC_GIT_BASE:-$(opi5_github_url https://github.com/mrworf/)}
+UPSTREAM_BASE=${OPI5_UPSTREAM_GIT_BASE:-$(opi5_github_url https://github.com/dvab-sarma/)}
 SOURCE_SLOT=$(opi5_source_slot)
 SOURCE="$ROOT/sources/$SOURCE_SLOT"
 MANIFEST_DIR="$SOURCE/.repo/local_manifests"
@@ -29,11 +37,12 @@ if [[ ! -f "$SOURCE/.repo/repo/main.py" ]]; then
   fi
   repo_init=(repo init --no-outer-manifest --this-manifest-only
     --depth=1 --no-clone-bundle
-    -u https://android.googlesource.com/platform/manifest -b android-17.0.0_r1)
-  (cd "$SOURCE" && "${repo_init[@]}")
+    --repo-url "$OPI5_REPO_URL"
+    -u "$OPI5_AOSP_MANIFEST_URL" -b android-17.0.0_r1)
+  (cd "$SOURCE" && REPO_URL="$OPI5_REPO_URL" "${repo_init[@]}")
 fi
 mkdir -p "$MANIFEST_DIR"
-sed "s|@PUBLIC_GIT_BASE@|$PUBLIC_BASE|g" \
+sed -e "s|@PUBLIC_GIT_BASE@|$PUBLIC_BASE|g" -e "s|@UPSTREAM_GIT_BASE@|$UPSTREAM_BASE|g" \
   "$ROOT/manifests/opi5-public.xml.in" > "$MANIFEST_DIR/opi5-public.xml"
 
 if [[ $OPI5_PROFILE == custom ]]; then
@@ -54,5 +63,15 @@ fi
 
 SYNC_JOBS=${OPI5_SYNC_JOBS:-8}
 [[ $SYNC_JOBS =~ ^[1-9][0-9]*$ ]] || { echo "OPI5_SYNC_JOBS must be a positive integer" >&2; exit 2; }
-(cd "$SOURCE" && repo sync -c -j"$SYNC_JOBS" --retry-fetches=3)
-printf 'Bootstrapped %s (Widevine %s) at %s\n' "$OPI5_PROFILE" "$OPI5_WIDEVINE" "$SOURCE"
+opi5_git_guard_env
+opi5_run_guarded "" bash -c 'cd "$1" && exec repo sync -c -j"$2" --retry-fetches=3' _ "$SOURCE" "$SYNC_JOBS"
+
+if [[ -n $OPI5_DEVICE_TARGET ]]; then
+  "$ROOT/tools/stage-device-target.sh" --source "$SOURCE" --remotes "$ROOT/remotes"
+else
+  # Do not leave another board's local project in the manifest: it would keep
+  # syncing and would leak into the build ID.
+  rm -f "$MANIFEST_DIR/opi5_plus.xml"
+fi
+printf 'Bootstrapped %s (Widevine %s, board %s) at %s\n' \
+  "$OPI5_PROFILE" "$OPI5_WIDEVINE" "$OPI5_BOARD" "$SOURCE"

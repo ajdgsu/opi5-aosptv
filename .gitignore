@@ -3,6 +3,7 @@
 !/local/README.md
 /sources/
 /remotes/
+/out/
 /releases/
 /backups/
 /.state/
@@ -10,6 +11,13 @@
 /test-artifacts/
 /*-resolved-manifest.xml
 *.log
+
+# Tool indexes and generated caches
+.codegraph/
+.gstack/
+.cxd/
+.cxd-work/
+__pycache__/
 
 # Beads / Dolt files (added by bd init)
 .dolt/

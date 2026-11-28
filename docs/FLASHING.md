@@ -1,5 +1,27 @@
 # Flashing and data recovery
 
+## Orange Pi 5 Plus eMMC (maskrom)
+
+Android cannot safely write the eMMC it is running from, so the Plus image is
+installed over USB in Rockchip maskrom mode. `build-plus-emmc.sh` prints the
+guarded command; `--flash` runs it.
+
+1. Power the board off and hold the MASKROM button while connecting USB-C.
+2. Run the printed `pkexec …/tools/emmc-maskrom.sh` command.
+3. The script requires exactly one maskrom device reporting an RK3588 and asks
+   for the token `MASKROM`.
+4. It downloads the rkbin SPL loader that the build already cloned, writes the
+   image, then expands userdata to the full flash and leaves it unformatted so
+   Android creates it on first boot.
+5. It writes the matching backup partition table at the end of the flash and
+   reads both tables back for comparison before resetting the board.
+
+`rkdeveloptool` is built from source into `out/opi5/host-tools`; no package is
+installed. Writing the image over USB takes a while and must not be interrupted.
+
+The partition-wise `flash-partitions.sh` flow below still applies to NVMe and to
+an eMMC exposed as a block device through a USB reader.
+
 Builds generate partition checksums and release metadata. The controller tooling
 creates guarded commands but never invokes `pkexec` or writes a physical device
 by itself. Machine-specific disk identity belongs below the ignored `local/`

@@ -3,6 +3,7 @@ set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
 PROFILE= WIDEVINE= VARIANT= BUILD_ID= SOURCE= KERNEL_OUT= ANDROID_OUT=
+DTB=rk3588s-orangepi-5.dtb PRODUCT="Orange Pi 5"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --profile) PROFILE=$2; shift 2 ;;
@@ -12,11 +13,15 @@ while [[ $# -gt 0 ]]; do
     --source) SOURCE=$2; shift 2 ;;
     --android-out) ANDROID_OUT=$2; shift 2 ;;
     --kernel-out) KERNEL_OUT=$2; shift 2 ;;
+    --dtb) DTB=$2; shift 2 ;;
+    --product) PRODUCT=$2; shift 2 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
 [[ $VARIANT == userdebug || $VARIANT == user ]] || { echo "Invalid build variant" >&2; exit 2; }
 [[ -n $BUILD_ID ]] || { echo "Missing build ID" >&2; exit 2; }
+[[ $DTB =~ ^rk3588s?-[a-z0-9-]+\.dtb$ ]] || { echo "Invalid DTB name: $DTB" >&2; exit 2; }
+[[ -n $PRODUCT ]] || { echo "Missing product name" >&2; exit 2; }
 ANDROID_OUT=${ANDROID_OUT:-$SOURCE/out}
 PRODUCT_OUT="$ANDROID_OUT/target/product/opi5_pro"
 image_path_exists() {
@@ -134,8 +139,10 @@ fi
 require_image_path "$PRODUCT_OUT/system.img" \
   /product/etc/security/adb_keys "pre-authorized Ethernet ADB public key"
 cmp "$KERNEL_OUT/arch/arm64/boot/Image" "$OPI5_KERNEL_PACKAGE_DIR/Image"
-cmp "$KERNEL_OUT/arch/arm64/boot/dts/rockchip/rk3588s-orangepi-5.dtb" \
-  "$OPI5_KERNEL_PACKAGE_DIR/rk3588s-orangepi-5.dtb"
+cmp "$KERNEL_OUT/arch/arm64/boot/dts/rockchip/$DTB" "$OPI5_KERNEL_PACKAGE_DIR/$DTB"
+grep -qx "fdtfile=$DTB" "$OPI5_KERNEL_PACKAGE_DIR/config.txt" || {
+  echo "$PRODUCT boot configuration does not select $DTB" >&2; exit 2;
+}
 
 require_image_path "$PRODUCT_OUT/system.img" \
   /product/app/Flicky/Flicky.apk "Flicky"
