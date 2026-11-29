@@ -14,6 +14,9 @@ if ! command -v repo >/dev/null; then
   echo "Android repo launcher is required; install it from $OPI5_REPO_URL" >&2
   exit 2
 fi
+# repo self-updates inside the checkout; prefer that copy over a stale system
+# launcher once it exists.
+REPO=$(command -v repo)
 PUBLIC_BASE=${OPI5_PUBLIC_GIT_BASE:-$(opi5_github_url https://github.com/mrworf/)}
 UPSTREAM_BASE=${OPI5_UPSTREAM_GIT_BASE:-$(opi5_github_url https://github.com/dvab-sarma/)}
 SOURCE_SLOT=$(opi5_source_slot)
@@ -21,6 +24,9 @@ SOURCE="$ROOT/sources/$SOURCE_SLOT"
 MANIFEST_DIR="$SOURCE/.repo/local_manifests"
 mkdir -p "$SOURCE" "$ROOT/.state/manifests"
 
+if [[ -x $SOURCE/.repo/repo/repo ]]; then
+  REPO=$SOURCE/.repo/repo/repo
+fi
 if [[ ! -f "$SOURCE/.repo/repo/main.py" ]]; then
   probe=$(dirname "$SOURCE")
   outer_repo=
@@ -35,9 +41,9 @@ if [[ ! -f "$SOURCE/.repo/repo/main.py" ]]; then
     mkdir -p "$SOURCE/.repo"
     git clone --quiet --shared "$outer_repo/.repo/repo" "$SOURCE/.repo/repo"
   fi
-  repo_init=(repo init --depth=1 --no-clone-bundle --repo-url "$OPI5_REPO_URL")
+  repo_init=("$REPO" init --depth=1 --no-clone-bundle --repo-url "$OPI5_REPO_URL")
   # Newer repo launchers dropped these two options; keep them when supported.
-  repo_help=$(repo init --help 2>/dev/null || true)
+  repo_help=$("$REPO" init --help 2>/dev/null || true)
   grep -q -- '--no-outer-manifest' <<<"$repo_help" && repo_init+=(--no-outer-manifest)
   grep -q -- '--this-manifest-only' <<<"$repo_help" && repo_init+=(--this-manifest-only)
   repo_init+=(-u "$OPI5_AOSP_MANIFEST_URL" -b android-17.0.0_r1)
@@ -66,7 +72,8 @@ fi
 SYNC_JOBS=${OPI5_SYNC_JOBS:-8}
 [[ $SYNC_JOBS =~ ^[1-9][0-9]*$ ]] || { echo "OPI5_SYNC_JOBS must be a positive integer" >&2; exit 2; }
 opi5_git_guard_env
-opi5_run_guarded "" bash -c 'cd "$1" && exec repo sync -c -j"$2" --retry-fetches=3' _ "$SOURCE" "$SYNC_JOBS"
+opi5_run_guarded "" bash -c 'cd "$1" && exec "$3" sync -c -j"$2" --retry-fetches=3' \
+  _ "$SOURCE" "$SYNC_JOBS" "$REPO"
 
 if [[ -n $OPI5_DEVICE_TARGET ]]; then
   "$ROOT/tools/stage-device-target.sh" --source "$SOURCE" --remotes "$ROOT/remotes"
