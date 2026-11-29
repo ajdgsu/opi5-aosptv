@@ -71,7 +71,9 @@ CLANG_BIN="$SOURCE/prebuilts/clang/host/linux-x86/clang-r596125/bin"
 export PATH="$CLANG_BIN:$PATH"
 make -C "$KERNEL_ROOT" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 android_orangepi5_defconfig
 if [[ -n $OPI5_KERNEL_FRAGMENT ]]; then
-  "$KERNEL_ROOT/scripts/kconfig/merge_config.sh" -O "$KERNEL_OUT" \
+  # -m keeps merge_config from running make in the caller's directory; the
+  # olddefconfig below runs in the kernel tree instead.
+  "$KERNEL_ROOT/scripts/kconfig/merge_config.sh" -m -O "$KERNEL_OUT" \
     "$KERNEL_OUT/.config" "$OPI5_KERNEL_FRAGMENT"
   make -C "$KERNEL_ROOT" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
   grep -qx 'CONFIG_R8169=y' "$KERNEL_OUT/.config" || {
