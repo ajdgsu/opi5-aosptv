@@ -21,8 +21,8 @@ if ! "$ROOT/build.sh" --board opi5-plus --target emmc "${ARGS[@]}" | tee "$LOG";
   printf 'Build failed; log kept at %s\n' "$LOG" >&2
   exit 2
 fi
-rm -f "$LOG"
 IMAGE=$(sed -n 's/^Image: //p' "$LOG" | tail -n1)
+rm -f "$LOG"
 [[ -n $IMAGE && -f $IMAGE ]] || { echo "Build reported no image" >&2; exit 2; }
 [[ -f $LOADER ]] || { echo "Missing maskrom loader: $LOADER" >&2; exit 2; }
 TOOL=$("$ROOT/tools/build-rkdeveloptool.sh" | tail -n1)
