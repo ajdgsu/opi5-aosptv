@@ -69,29 +69,29 @@
   <project path="external/ffmpeg" name="opi5-aosptv-android_external_ffmpeg" remote="opi5-public"
            revision="ba62c030c4940bc5613d6d21b4ce8c74e3ce1d81" />
   <project path="external/ffmpeg_codec2" name="opi5-aosptv-android_external_ffmpeg_codec2" remote="opi5-public"
-           revision="eb27455ed5f395e63e83bca00c31b2259d15c647" />
+           revision="cea46058fb04af80d760757e77ce263e4e831f7e" />
   <project path="external/minigbm" name="opi5-aosptv-android_external_minigbm" remote="opi5-public"
            revision="a0f84ae927184c159f7d435af7721f1c6a38239a" />
   <project path="frameworks/av" name="opi5-aosptv-android_frameworks_av" remote="opi5-public"
            revision="7d0fb70e484cf34aeee5c105379fe0caffc46aba" />
   <project path="frameworks/base" name="opi5-aosptv-android_frameworks_base" remote="opi5-public"
-           revision="9da047e9829416587f7b0e30c72ab90fcd5c2a19" />
+           revision="10c56183b197ff01e8cb072acfd94a1fe93ec463" />
   <project path="frameworks/native" name="opi5-aosptv-android_frameworks_native" remote="opi5-public"
            revision="2cc2eb978fa01e062b7a9d50883834e80b82c754" />
   <project path="packages/apps/TvSettings" name="opi5-aosptv-android_packages_apps_TvSettings" remote="opi5-public"
            revision="31b907df9e0f5dd3382b28fffa1335d44ba013c7" />
   <project path="packages/modules/Bluetooth" name="opi5-aosptv-android_packages_modules_Bluetooth" remote="opi5-public"
-           revision="216fd13795c7bd17247cdc1d97ec28358e28781b" />
+           revision="88a5ad447697682d08ddd2f996015df2955226b2" />
   <project path="packages/modules/Permission" name="opi5-aosptv-android_packages_modules_Permission" remote="opi5-public"
            revision="6d7789b20d417931b7401407d35111cd7056c864" />
   <project path="packages/modules/Wifi" name="opi5-aosptv-android_packages_modules_Wifi" remote="opi5-public"
-           revision="41d5f433a318d0a4e507dc048a4340d23f37f913" />
+           revision="d2e38259207f3fb8e96d36cde2432a99a5077c0f" />
   <project path="system/core" name="opi5-aosptv-android_system_core" remote="opi5-public"
            revision="4c3f6004edffa12ddde2b35ef1ea363521ec54c1" />
   <project path="system/memory/libmeminfo" name="opi5-aosptv-android_system_memory_libmeminfo" remote="opi5-public"
            revision="d6f642ac53c6840b81a597db60088175a3d63586" />
   <project path="system/sepolicy" name="opi5-aosptv-android_system_sepolicy" remote="opi5-public"
-           revision="a9f577de3975ce79ddce2f44de90042c398b1345" />
+           revision="dfe0f0686b89be5cd9e08d6cc4ff08332bfd635e" />
 
   <remove-project name="device/amlogic/yukawa" optional="true" />
   <remove-project name="device/amlogic/yukawa-kernel" optional="true" />
