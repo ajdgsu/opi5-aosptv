@@ -54,7 +54,7 @@ mkdir -p "$MANIFEST_DIR"
 cat > "$MANIFEST_DIR/opi5_plus.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
-  <remote name="opi5-local" fetch="$REMOTES" />
+  <remote name="opi5-local" fetch="file://$REMOTES" />
   <project path="$PROJECT_PATH" name="$PROJECT_NAME" remote="opi5-local" revision="$REVISION" />
 </manifest>
 EOF
