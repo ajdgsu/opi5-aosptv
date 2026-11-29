@@ -35,6 +35,7 @@ FRAGMENT="$ROOT/config/uboot/opi5-plus.fragment"
 PATCH_DIR="$ROOT/config/uboot/patches"
 # U-Boot has no LLVM=1 support, so the cross GCC is used for the target.
 CROSS_COMPILE=aarch64-linux-gnu-
+OPI5_JOBS=${OPI5_JOBS:-26}
 
 for tool in "${CROSS_COMPILE}gcc" cc; do
   command -v "$tool" >/dev/null || { echo "Missing host tool: $tool" >&2; exit 2; }
@@ -90,7 +91,7 @@ for symbol in CONFIG_BOOTSTD_FULL CONFIG_BOOTSTD_DEFAULTS CONFIG_CMD_FAT CONFIG_
   }
 done
 
-make -C "$UBOOT_SRC" O="$BUILD_OUT" CROSS_COMPILE="$CROSS_COMPILE" -j26 "${OPENSSL_LDFLAGS[@]}" \
+make -C "$UBOOT_SRC" O="$BUILD_OUT" CROSS_COMPILE="$CROSS_COMPILE" -j"$OPI5_JOBS" "${OPENSSL_LDFLAGS[@]}" \
   BL31="$RKBIN/$BL31" ROCKCHIP_TPL="$RKBIN/$DDR_BLOB"
 
 BUILT="$BUILD_OUT/u-boot-rockchip.bin"

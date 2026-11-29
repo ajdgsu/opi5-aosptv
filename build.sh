@@ -10,6 +10,12 @@ opi5_resolve_profile "$ROOT" "$@"
 opi5_resolve_board "$ROOT"
 opi5_require_adb_key "$ROOT"
 
+# 26 is the reference-machine setting; lower it on hosts where the concurrent
+# compilers and Kotlin daemons do not fit in RAM.
+OPI5_JOBS=${OPI5_JOBS:-26}
+[[ $OPI5_JOBS =~ ^[1-9][0-9]*$ ]] || { echo "OPI5_JOBS must be a positive integer" >&2; exit 2; }
+export OPI5_JOBS
+
 SOURCE_SLOT=$(opi5_source_slot)
 SOURCE="$ROOT/sources/$SOURCE_SLOT"
 [[ -d "$SOURCE/.repo" ]] || { echo "Run ./bootstrap.sh first" >&2; exit 2; }
@@ -81,7 +87,7 @@ if [[ -n $OPI5_KERNEL_FRAGMENT ]]; then
   }
 fi
 "$ROOT/tools/trim-kernel-modules.sh" "$KERNEL_ROOT" "$KERNEL_OUT"
-make -C "$KERNEL_ROOT" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 -j26 Image dtbs modules
+make -C "$KERNEL_ROOT" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$OPI5_JOBS" Image dtbs modules
 "$ROOT/tools/write-kernel-module-list.sh" "$KERNEL_OUT"
 rsync -a --delete --exclude=.git/ "$STATIC_KERNEL/" "$KERNEL_PACKAGE/"
 install -m 0644 "$KERNEL_OUT/arch/arm64/boot/Image" "$KERNEL_PACKAGE/Image"
@@ -123,19 +129,19 @@ lunch "aosp_opi5_tv_${OPI5_PROFILE}${OPI5_PRODUCT_SUFFIX}-cp2a-$OPI5_VARIANT"
 # BUILD_NUMBER is not a complete Ninja dependency for every partition's
 # build.prop. Reinstall the product tree for both variants so incremental
 # builds cannot mix system and vendor identities from different releases.
-m -j26 installclean
+m -j"$OPI5_JOBS" installclean
 # boot.img is the only product of this build that differs between boards, and
 # both boards share one output tree. Its dependencies (the kernel package)
 # change path, so make cannot see the difference by timestamp alone.
 rm -f "$OPI5_PRODUCT_OUT/boot.img"
 if [[ $OPI5_VARIANT == user ]]; then
-  m -j26 target-files-package sign_target_files_apks img_from_target_files
+  m -j"$OPI5_JOBS" target-files-package sign_target_files_apks img_from_target_files
   "$ROOT/tools/sign-release-images.sh" \
     --source "$SOURCE" --android-out "$OPI5_ANDROID_OUT" --product-out "$OPI5_PRODUCT_OUT" \
     --key-dir "$OPI5_SIGNING_DIR" \
     --output-dir "$OPI5_ANDROID_OUT/opi5/signed/$OPI5_SOURCE_ID"
 else
-  m -j26 bootimage systemimage vendorimage
+  m -j"$OPI5_JOBS" bootimage systemimage vendorimage
 fi
 RELEASE_STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 IMAGE_PATH="$OPI5_PRODUCT_OUT/${OPI5_IMAGE_PREFIX}-Android17-TV-${OPI5_PROFILE}-${OPI5_VARIANT}-widevine-${OPI5_ENABLE_WIDEVINE}-${OPI5_TARGET}-${RELEASE_STAMP}.img"
