@@ -69,12 +69,7 @@ else
   rm -f "$MANIFEST_DIR/gapps.xml" "$MANIFEST_DIR/widevine.xml"
 fi
 
-SYNC_JOBS=${OPI5_SYNC_JOBS:-8}
-[[ $SYNC_JOBS =~ ^[1-9][0-9]*$ ]] || { echo "OPI5_SYNC_JOBS must be a positive integer" >&2; exit 2; }
-opi5_git_guard_env
-opi5_run_guarded "" bash -c 'cd "$1" && exec "$3" sync -c -j"$2" --retry-fetches=3' \
-  _ "$SOURCE" "$SYNC_JOBS" "$REPO"
-
+# Stage the board's local project before the sync so the sync fetches it.
 if [[ -n $OPI5_DEVICE_TARGET ]]; then
   "$ROOT/tools/stage-device-target.sh" --source "$SOURCE" --remotes "$ROOT/remotes"
 else
@@ -82,5 +77,11 @@ else
   # syncing and would leak into the build ID.
   rm -f "$MANIFEST_DIR/opi5_plus.xml"
 fi
+
+SYNC_JOBS=${OPI5_SYNC_JOBS:-8}
+[[ $SYNC_JOBS =~ ^[1-9][0-9]*$ ]] || { echo "OPI5_SYNC_JOBS must be a positive integer" >&2; exit 2; }
+opi5_git_guard_env
+opi5_run_guarded "" bash -c 'cd "$1" && exec "$3" sync -c -j"$2" --retry-fetches=3' \
+  _ "$SOURCE" "$SYNC_JOBS" "$REPO"
 printf 'Bootstrapped %s (Widevine %s, board %s) at %s\n' \
   "$OPI5_PROFILE" "$OPI5_WIDEVINE" "$OPI5_BOARD" "$SOURCE"
