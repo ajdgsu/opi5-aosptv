@@ -62,7 +62,7 @@
   <project path="external/mesa3d-panfrost" name="android_external_mesa3d_panfrost" remote="opi-upstream"
            revision="65fa67abf77305c171bc64bbff27c0d846768ecf" />
   <project path="hardware/rockchip/librga" name="opi5-aosptv-android_hardware_rockchip_librga"
-           remote="opi5-public" revision="db9622afe7208ce697ea6eb9cf7594e97f762d31" />
+           remote="opi5-public" revision="9e1d19c5461c94ed5c58085d5d05346d41d3b0a6" />
 
   <project path="external/drm_hwcomposer" name="opi5-aosptv-android_external_drm_hwcomposer" remote="opi5-public"
            revision="9932ff80a3f148fc1be768b211ac356a35845336" />
