@@ -35,10 +35,12 @@ if [[ ! -f "$SOURCE/.repo/repo/main.py" ]]; then
     mkdir -p "$SOURCE/.repo"
     git clone --quiet --shared "$outer_repo/.repo/repo" "$SOURCE/.repo/repo"
   fi
-  repo_init=(repo init --no-outer-manifest --this-manifest-only
-    --depth=1 --no-clone-bundle
-    --repo-url "$OPI5_REPO_URL"
-    -u "$OPI5_AOSP_MANIFEST_URL" -b android-17.0.0_r1)
+  repo_init=(repo init --depth=1 --no-clone-bundle --repo-url "$OPI5_REPO_URL")
+  # Newer repo launchers dropped these two options; keep them when supported.
+  repo_help=$(repo init --help 2>/dev/null || true)
+  grep -q -- '--no-outer-manifest' <<<"$repo_help" && repo_init+=(--no-outer-manifest)
+  grep -q -- '--this-manifest-only' <<<"$repo_help" && repo_init+=(--this-manifest-only)
+  repo_init+=(-u "$OPI5_AOSP_MANIFEST_URL" -b android-17.0.0_r1)
   (cd "$SOURCE" && REPO_URL="$OPI5_REPO_URL" "${repo_init[@]}")
 fi
 mkdir -p "$MANIFEST_DIR"
