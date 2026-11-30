@@ -40,3 +40,14 @@ on boot
     setprop sys.usb.controller fc000000.usb
     setprop sys.usb.configfs 1
     start adbd
+
+# The AX200 is two modules: iwlwifi probes the PCI function and then asks
+# request_module() for the iwlmvm op mode.  request_module() cannot succeed
+# here: system init.rc writes an empty /proc/sys/kernel/modprobe, and Android's
+# modprobe only scans /lib/modules, which this read-only rootfs does not have.
+# Restore the path for any other caller and load both halves before the PCI bus
+# enumerates, so the function binds without the op-mode round trip.
+on early-init
+    write /proc/sys/kernel/modprobe /system/bin/modprobe
+    exec - root root -- /system/bin/insmod /vendor/lib/modules/iwlwifi.ko
+    exec - root root -- /system/bin/insmod /vendor/lib/modules/iwlmvm.ko

@@ -170,6 +170,13 @@ and the `rocket` NPU driver. `device/opi5_plus/firmware/pcie_wifi` ships the
 AX200 Wi-Fi and Bluetooth images and the RTL8125 MCU image, with their
 licences, because none of them are in the USB-Wi-Fi bundle.
 
+`iwlwifi` loads its op mode with `request_module()`, which does not work out of
+the box here: system `init.rc` writes an empty `/proc/sys/kernel/modprobe` and
+Android's `modprobe` only scans `/lib/modules`, a path this read-only rootfs
+does not have. `init.opi5.usb.rc` therefore restores the path and `insmod`s
+both `iwlwifi` and `iwlmvm` during `early-init`, before the PCI bus
+enumerates. Everything else autoloads through `ueventd` as usual.
+
 `config/kernel/opi5-plus-supply-nodes.patch` adds the missing `VCC-supply`
 properties: 5 V for the speaker amplifier, 3.3 V for the headphone amplifier,
 and 3.3 V for the SPI NOR. Without them the audio amplifiers sit on a dummy
