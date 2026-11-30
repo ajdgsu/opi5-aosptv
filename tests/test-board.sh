@@ -31,7 +31,7 @@ opi5_resolve_board "$ROOT"
 [[ $OPI5_PRODUCT_SUFFIX == _plus && $OPI5_IMAGE_PREFIX == OrangePi_5_Plus ]]
 [[ $OPI5_IMAGE_SIZE_MIB == 6144 ]]
 [[ $OPI5_KERNEL_FRAGMENT == "$ROOT/config/kernel/opi5-plus.fragment" ]]
-[[ $OPI5_KERNEL_PATCH == "$ROOT/config/kernel/opi5-plus-opp-24ghz.patch $ROOT/config/kernel/opi5-plus-debug-uart.patch" ]]
+[[ $OPI5_KERNEL_PATCH == "$ROOT/config/kernel/opi5-plus-opp-24ghz.patch $ROOT/config/kernel/opi5-plus-debug-uart.patch $ROOT/config/kernel/opi5-plus-supply-nodes.patch" ]]
 for patch in $OPI5_KERNEL_PATCH; do [[ -f $patch ]]; done
 [[ $OPI5_UBOOT_FRAGMENT == "$ROOT/config/uboot/opi5-plus.fragment" ]]
 # Mainline U-Boot has no rk3588 display driver yet, so the Plus uses the

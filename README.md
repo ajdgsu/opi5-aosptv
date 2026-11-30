@@ -40,8 +40,9 @@ The following have been exercised on an Orange Pi 5 v1.2 with 8 GB RAM:
 
 - A Bluetooth adapter may wake the device without a remote key being pressed.
   This spurious wake issue is known and remains to be fixed.
-- Wi-Fi and Bluetooth require compatible USB adapters; the board has no onboard
-  Wi-Fi or Bluetooth.
+- The Orange Pi 5 has no onboard Wi-Fi or Bluetooth, so that board needs
+  compatible USB adapters. The Plus drives the Intel AX200 in its M.2 slot and
+  the on-board IR receiver and fan directly.
 - Only the native display color mode is exposed. Broad HDR and wide-gamut
   tone-mapping support is not yet claimed, even when a connected display reports
   HDR capabilities.

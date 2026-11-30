@@ -72,6 +72,12 @@ grep -Fq 'has no rk3588 code' docs/BUILDING.md
 grep -Fq 'config/uboot-vendor/patches' docs/BUILDING.md
 grep -Fq 'orangepi_5_plus_defconfig' docs/BUILDING.md
 grep -Fq 'https://github.com/rockchip-linux/rkdeveloptool' docs/UPSTREAMS.md
+grep -Fq 'opi5-plus-supply-nodes.patch' docs/BUILDING.md
+grep -Fq 'device/opi5_plus/firmware/pcie_wifi' docs/BUILDING.md
+grep -Fq 'ir-gpio-cir' docs/BUILDING.md
+grep -Fq 'sensors-pwm-fan' docs/BUILDING.md
+[[ -f $ROOT/device/opi5_plus/firmware/pcie_wifi/pcie_wifi_firmware.mk ]]
+[[ -f $ROOT/device/opi5_plus/firmware/pcie_wifi/files/iwlwifi-cc-a0-77.ucode ]]
 
 vendor_repo="$ROOT/sources/oss/vendor/opi"
 device_repo="$ROOT/sources/oss/device/opi/opi5_pro"

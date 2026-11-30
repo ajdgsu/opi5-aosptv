@@ -161,6 +161,21 @@ values as Armbian's `rockchip-rk3588-opp-oc-24ghz` overlay; it is not an
 overclock beyond the RK3588 rating. The patch is committed into the kernel
 checkout so the release verifier still sees a clean tree.
 
+The fragment also retains the drivers for the rest of the on-board hardware,
+which the shared defconfig only offers as modules that
+`tools/trim-kernel-modules.sh` would otherwise drop: `iwlwifi`/`iwlmvm` and
+`rfkill-gpio` for the Intel AX200 in the M.2 slot, `rc-core` with
+`ir-gpio-cir` for the 40-pin header IR receiver, `sensors-pwm-fan` for the fan,
+and the `rocket` NPU driver. `device/opi5_plus/firmware/pcie_wifi` ships the
+AX200 Wi-Fi and Bluetooth images and the RTL8125 MCU image, with their
+licences, because none of them are in the USB-Wi-Fi bundle.
+
+`config/kernel/opi5-plus-supply-nodes.patch` adds the missing `VCC-supply`
+properties: 5 V for the speaker amplifier, 3.3 V for the headphone amplifier,
+and 3.3 V for the SPI NOR. Without them the audio amplifiers sit on a dummy
+regulator and DAPM cannot power-gate them, and both SPI and audio log a supply
+warning on every boot.
+
 Audio routing, CEC and Bluetooth settings are still inherited from the Orange
 Pi 5 Pro product and are not yet retargeted.
 
@@ -193,6 +208,7 @@ bash tests/test-release-metadata.sh
 bash tests/test-flash-command.sh
 bash tests/test-flicky-install-access.sh
 bash tests/test-kernel-module-selection.sh
+bash tests/test-kernel-module-retention.sh
 bash tests/test-board.sh
 bash tests/test-emmc-maskrom.sh
 bash tests/test-documentation.sh

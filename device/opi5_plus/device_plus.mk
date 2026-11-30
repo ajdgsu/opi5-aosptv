@@ -11,6 +11,11 @@
 PRODUCT_COPY_FILES += \
     device/opi/opi5_plus/init.opi5.usb.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.opi5.usb.rc
 
+# The M.2 slot carries an Intel AX200 (PCIe Wi-Fi plus USB Bluetooth) and the
+# on-board RTL8125 PHYs load an MCU image, so the Plus needs firmware the
+# shared USB-Wi-Fi bundle does not carry.
+$(call inherit-product, device/opi/opi5_plus/firmware/pcie_wifi/pcie_wifi_firmware.mk)
+
 # Both properties are system properties because a vendor rc script runs as
 # vendor_init, which SELinux denies for them.
 #

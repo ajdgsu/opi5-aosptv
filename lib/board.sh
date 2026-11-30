@@ -38,7 +38,7 @@ opi5_resolve_board() {
       OPI5_KERNEL_REQUIRED_SYMBOLS="CONFIG_R8169 CONFIG_USB_ROLE_SWITCH CONFIG_TYPEC CONFIG_TYPEC_FUSB302"
       # The debug UART is disabled in the SoC tree and muxed to m1 there; the
       # board's three-pin header is m0, so the console would be dead without it.
-      OPI5_KERNEL_PATCH="$root/config/kernel/opi5-plus-opp-24ghz.patch $root/config/kernel/opi5-plus-debug-uart.patch"
+      OPI5_KERNEL_PATCH="$root/config/kernel/opi5-plus-opp-24ghz.patch $root/config/kernel/opi5-plus-debug-uart.patch $root/config/kernel/opi5-plus-supply-nodes.patch"
       OPI5_UBOOT_FRAGMENT="$root/config/uboot/opi5-plus.fragment"
       # The vendor tree builds and boots this board from SPI; `reference` pulls
       # the same U-Boot out of the Ubuntu-Rockchip image instead.

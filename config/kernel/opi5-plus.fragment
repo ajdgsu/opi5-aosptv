@@ -12,3 +12,27 @@ CONFIG_USB_ROLE_SWITCH=y
 # registered but nobody sets a role.
 CONFIG_TYPEC=y
 CONFIG_TYPEC_FUSB302=y
+
+# Board hardware the shared defconfig only offers as modules, which the trim
+# whitelist would otherwise drop.  The Plus ships an Intel AX200 on the M.2
+# slot, so both halves of that module need their drivers: iwlwifi/iwlmvm for
+# the PCIe Wi-Fi function and rfkill-gpio for the radio power line.
+CONFIG_IWLWIFI=m
+CONFIG_IWLMVM=m
+CONFIG_RFKILL_GPIO=m
+
+# The 40-pin header carries a GPIO IR receiver and the board has a PWM fan on
+# the SoC PWM block.  RC_DEVICES and RC_DECODERS are bool menus that hide the
+# receiver and the protocol decoders, so they have to be on as well.
+CONFIG_RC_CORE=m
+CONFIG_RC_DEVICES=y
+CONFIG_RC_DECODERS=y
+CONFIG_RC_MAP=y
+CONFIG_IR_NEC_DECODER=m
+CONFIG_IR_GPIO_CIR=m
+CONFIG_SENSORS_PWM_FAN=m
+
+# The RK3588 NPU is present and in-tree (drivers/accel/rocket), with Mesa as
+# the userspace half.  The accel framework itself is a bool.
+CONFIG_DRM_ACCEL=y
+CONFIG_DRM_ACCEL_ROCKET=m

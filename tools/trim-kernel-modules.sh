@@ -20,7 +20,11 @@ awk '
         # audio, UVC webcams, and the board hardware observed on the device.
         symbol ~ /^CONFIG_(BT_RFCOMM|BT_BNEP|BT_HIDP|BT_MTK|BT_ATH3K|HID_.*|SND_USB_.*|USB_VIDEO_CLASS|INPUT_JOYDEV|SPI_ROCKCHIP_SFC|DRM_DISPLAY_CONNECTOR|KEYBOARD_ADC|APPLE_MFI_FASTCHARGE|LEDS_PWM)$/ ||
         # Android networking and socket diagnostics used by the board.
-        symbol ~ /^CONFIG_(NF_TABLES|PACKET_DIAG|NETLINK_DIAG|INET_RAW_DIAG)$/) {
+        symbol ~ /^CONFIG_(NF_TABLES|PACKET_DIAG|NETLINK_DIAG|INET_RAW_DIAG)$/ ||
+        # On-board hardware of the Plus: the M.2 Wi-Fi module (Intel AX200 on
+        # PCIe and its USB Bluetooth half), the GPIO IR receiver, the PWM fan,
+        # the Wi-Fi power GPIO, and the RK3588 NPU.
+        symbol ~ /^CONFIG_(IWLWIFI|IWLMVM|IWLDVM|RC_CORE|RC_MAP|IR_NEC_DECODER|IR_GPIO_CIR|IR_GPIO_TX|SENSORS_PWM_FAN|RFKILL_GPIO|DRM_ACCEL_ROCKET)$/) {
       print
     } else {
       print "# " symbol " is not set"
@@ -40,7 +44,11 @@ for symbol in CONFIG_MODVERSIONS CONFIG_BT_HCIBTUSB CONFIG_SND_USB_AUDIO \
     CONFIG_RTW88_8812AU CONFIG_RTW89_8852BU CONFIG_HID_APPLE \
     CONFIG_HID_NINTENDO CONFIG_INPUT_JOYDEV CONFIG_KEYBOARD_ADC \
     CONFIG_DRM_DISPLAY_CONNECTOR CONFIG_SPI_ROCKCHIP_SFC \
-    CONFIG_INET_RAW_DIAG CONFIG_NETLINK_DIAG; do
+    CONFIG_INET_RAW_DIAG CONFIG_NETLINK_DIAG \
+    CONFIG_IWLWIFI CONFIG_IWLMVM CONFIG_RC_CORE CONFIG_RC_DEVICES \
+    CONFIG_RC_DECODERS CONFIG_IR_GPIO_CIR CONFIG_IR_NEC_DECODER \
+    CONFIG_SENSORS_PWM_FAN CONFIG_RFKILL_GPIO CONFIG_DRM_ACCEL \
+    CONFIG_DRM_ACCEL_ROCKET; do
   grep -Eq "^${symbol}=(y|m)$" "$CONFIG" || {
     echo "Required Orange Pi 5 kernel feature disappeared: $symbol" >&2
     exit 2
