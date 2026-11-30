@@ -86,6 +86,13 @@ their release metadata are left untouched; no automatic migration is performed.
 public GitHub namespace `https://github.com/mrworf/`. Override it with a URL
 prefix ending in `/` when validating another mirror.
 
+The controller itself lives at `https://github.com/ajdgsu/opi5-aosptv`. A
+project that the controller carries its own commits in is forked under the
+same account and named by the `opi5-ajdgsu` remote, whose base comes from
+`OPI5_AJDGSU_GIT_BASE` (default `https://github.com/ajdgsu/`). The kernel
+package `device/opi/opi5_pro-kernel` is such a fork; the shared components
+stay on the `mrworf` namespace.
+
 When this repository is nested below an existing Android checkout, bootstrap
 seeds a separate repo tool installation from the parent and still creates an
 independent shallow client. It never reuses or syncs the parent checkout.

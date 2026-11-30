@@ -108,7 +108,7 @@ access in Settings remains effective across reboots.
 ## Build
 
 ```bash
-git clone https://github.com/mrworf/opi5-aosptv.git
+git clone https://github.com/ajdgsu/opi5-aosptv.git
 cd opi5-aosptv
 ./configure-adb-key --from "$HOME/.android/adbkey.pub"
 ./bootstrap.sh --profile oss

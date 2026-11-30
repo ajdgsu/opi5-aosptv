@@ -87,3 +87,15 @@ if [[ -d $device_repo/.git || -f $device_repo/.git ]]; then
 fi
 
 echo "documentation tests passed"
+
+# The controller is published from the ajdgsu account, and the kernel package
+# carries controller commits, so it is forked there and named by its own
+# remote; the other components stay on the upstream namespace.
+grep -q 'git clone https://github.com/ajdgsu/opi5-aosptv.git' "$ROOT/README.md"
+grep -q '<remote name="opi5-ajdgsu" fetch="@AJDGSU_GIT_BASE@" />' \
+  "$ROOT/manifests/opi5-public.xml.in"
+grep -q 'remote="opi5-ajdgsu" revision=' "$ROOT/manifests/opi5-public.xml.in"
+grep -q 'AJDGSU_GIT_BASE' "$ROOT/bootstrap.sh"
+if grep -q '@AJDGSU_GIT_BASE@' "$ROOT/manifests/opi5-public.xml.in"; then
+  grep -q 's|@AJDGSU_GIT_BASE@|' "$ROOT/bootstrap.sh"
+fi

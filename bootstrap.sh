@@ -19,6 +19,8 @@ fi
 REPO=$(command -v repo)
 PUBLIC_BASE=${OPI5_PUBLIC_GIT_BASE:-$(opi5_github_url https://github.com/mrworf/)}
 UPSTREAM_BASE=${OPI5_UPSTREAM_GIT_BASE:-$(opi5_github_url https://github.com/dvab-sarma/)}
+# Projects this controller has forked and carries its own commits in.
+AJDGSU_BASE=${OPI5_AJDGSU_GIT_BASE:-$(opi5_github_url https://github.com/ajdgsu/)}
 SOURCE_SLOT=$(opi5_source_slot)
 SOURCE="$ROOT/sources/$SOURCE_SLOT"
 MANIFEST_DIR="$SOURCE/.repo/local_manifests"
@@ -51,6 +53,7 @@ if [[ ! -f "$SOURCE/.repo/repo/main.py" ]]; then
 fi
 mkdir -p "$MANIFEST_DIR"
 sed -e "s|@PUBLIC_GIT_BASE@|$PUBLIC_BASE|g" -e "s|@UPSTREAM_GIT_BASE@|$UPSTREAM_BASE|g" \
+  -e "s|@AJDGSU_GIT_BASE@|$AJDGSU_BASE|g" \
   "$ROOT/manifests/opi5-public.xml.in" > "$MANIFEST_DIR/opi5-public.xml"
 
 if [[ $OPI5_PROFILE == custom ]]; then

@@ -1,6 +1,6 @@
 # Repository layout
 
-The `mrworf/opi5-aosptv` controller owns bootstrap, build, validation, and
+The `ajdgsu/opi5-aosptv` controller owns bootstrap, build, validation, and
 release policy. Android checkouts live under `sources/`, optional machine-local
 configuration under `local/`, and completed images under `releases/`. Local
 publication mirrors may live under `remotes/`. These generated and local paths

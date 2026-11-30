@@ -2,6 +2,7 @@
 <manifest>
   <remote name="opi5-public" fetch="@PUBLIC_GIT_BASE@" />
   <remote name="opi-upstream" fetch="@UPSTREAM_GIT_BASE@" />
+  <remote name="opi5-ajdgsu" fetch="@AJDGSU_GIT_BASE@" />
 
   <remove-project name="platform/build" optional="true" />
   <remove-project name="platform/build/soong" optional="true" />
@@ -47,7 +48,7 @@
     <linkfile src="mkimg_gpt.sh" dest="opi5-mkimg.sh" />
   </project>
   <project path="device/opi/opi5_pro-kernel" name="opi5-aosptv-android_device_opi_opi5_pro-kernel"
-           remote="opi5-public" revision="a5d739e72452edcbefd9ac52b5339404f9ab759b" />
+           remote="opi5-ajdgsu" revision="a5d739e72452edcbefd9ac52b5339404f9ab759b" />
   <project path="kernel/opi/rk3588" name="opi5-aosptv-android_kernel_rk_opi" remote="opi5-public"
            revision="58e3bedf63c2a65f9cfc0fac139849f212b0a22e" />
   <project path="vendor/opi" name="opi5-aosptv-proprietary_vendor_opi" remote="opi5-public"
