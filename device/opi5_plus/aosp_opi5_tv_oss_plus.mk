@@ -11,3 +11,8 @@ $(call inherit-product, device/opi/opi5_pro/aosp_opi5_tv_oss.mk)
 OPI5_PRODUCT_DISPLAY_NAME := Orange Pi 5 Plus
 PRODUCT_MODEL := Orange Pi 5 Plus
 PRODUCT_NAME := aosp_opi5_tv_oss_plus
+
+# The remote's TV and VOD buttons are global keys handled by Opi5Keys.  The key
+# map ships as a static RRO (Opi5KeyOverlay) because the ATV framework overlay
+# also carries one and would otherwise win.
+PRODUCT_PACKAGES += Opi5KeyOverlay

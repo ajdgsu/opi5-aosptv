@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Runtime resource overlay on the framework key map.
+
+     It is a package overlay rather than a build-time merge because the ATV
+     framework overlay (com.android.tv.overlay.framework) also ships
+     global_keys.xml and is applied after a plain product overlay.  Overlays in
+     the same partition are ordered by package name, so this one sorts after
+     that package and wins.  Being static, it is enabled at boot.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.opi5.keys.overlay">
+
+    <overlay
+        android:targetPackage="android"
+        android:isStatic="true"
+        android:priority="1" />
+
+    <application android:hasCode="false" />
+</manifest>

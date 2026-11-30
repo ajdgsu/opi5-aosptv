@@ -21,6 +21,9 @@ CONFIG_IWLDVM=m
 CONFIG_RC_CORE=m
 CONFIG_RC_MAP=m
 CONFIG_IR_NEC_DECODER=m
+CONFIG_IR_SONY_DECODER=m
+CONFIG_IR_RC6_DECODER=m
+CONFIG_IR_RC5_DECODER=m
 CONFIG_IR_GPIO_CIR=m
 CONFIG_IR_GPIO_TX=m
 CONFIG_SENSORS_PWM_FAN=m
@@ -33,8 +36,9 @@ EOF
 
 awk -f "$WORK/stage.awk" "$WORK/.config" > "$WORK/out"
 
-for symbol in IWLWIFI IWLMVM IWLDVM RC_CORE RC_MAP IR_NEC_DECODER IR_GPIO_CIR \
-    IR_GPIO_TX SENSORS_PWM_FAN RFKILL_GPIO DRM_ACCEL_ROCKET ATH9K_HTC; do
+for symbol in IWLWIFI IWLMVM IWLDVM RC_CORE RC_MAP IR_NEC_DECODER IR_SONY_DECODER \
+    IR_RC6_DECODER IR_RC5_DECODER IR_GPIO_CIR IR_GPIO_TX SENSORS_PWM_FAN RFKILL_GPIO \
+    DRM_ACCEL_ROCKET ATH9K_HTC; do
   grep -qx "CONFIG_$symbol=m" "$WORK/out" || {
     echo "Retention dropped CONFIG_$symbol" >&2
     exit 1
@@ -51,8 +55,8 @@ grep -qx 'CONFIG_BUILTIN=y' "$WORK/out" || {
 }
 
 # The board fragment must actually request them, or the whitelist is moot.
-for symbol in IWLWIFI IWLMVM RFKILL_GPIO RC_CORE IR_GPIO_CIR SENSORS_PWM_FAN \
-    DRM_ACCEL_ROCKET; do
+for symbol in IWLWIFI IWLMVM RFKILL_GPIO RC_CORE IR_GPIO_CIR IR_SONY_DECODER \
+    IR_RC6_DECODER SENSORS_PWM_FAN DRM_ACCEL_ROCKET; do
   grep -qx "CONFIG_$symbol=m" "$ROOT/config/kernel/opi5-plus.fragment" || {
     echo "The Plus fragment does not request CONFIG_$symbol" >&2
     exit 1

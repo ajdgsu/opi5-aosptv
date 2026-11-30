@@ -12,7 +12,7 @@ OPI5_PCIE_WIFI_FIRMWARE_FILES := \
     rtl_nic/rtl8125b-2.fw
 
 PRODUCT_COPY_FILES += $(foreach file,$(OPI5_PCIE_WIFI_FIRMWARE_FILES),\
-    $(DEVICE_PATH)/firmware/pcie_wifi/files/$(file):$(TARGET_COPY_OUT_VENDOR)/firmware/$(file))
+    device/opi/opi5_plus/firmware/pcie_wifi/files/$(file):$(TARGET_COPY_OUT_VENDOR)/firmware/$(file))
 
 OPI5_PCIE_WIFI_FIRMWARE_LICENSES := \
     LICENCE.ibt_firmware \
@@ -20,4 +20,4 @@ OPI5_PCIE_WIFI_FIRMWARE_LICENSES := \
     LICENCE.rtlwifi_firmware.txt
 
 PRODUCT_COPY_FILES += $(foreach file,$(OPI5_PCIE_WIFI_FIRMWARE_LICENSES),\
-    $(DEVICE_PATH)/firmware/pcie_wifi/licenses/$(file):$(TARGET_COPY_OUT_VENDOR)/etc/firmware/pcie_wifi/licenses/$(file))
+    device/opi/opi5_plus/firmware/pcie_wifi/licenses/$(file):$(TARGET_COPY_OUT_VENDOR)/etc/firmware/pcie_wifi/licenses/$(file))

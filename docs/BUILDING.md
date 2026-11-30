@@ -183,6 +183,29 @@ and 3.3 V for the SPI NOR. Without them the audio amplifiers sit on a dummy
 regulator and DAPM cannot power-gate them, and both SPI and audio log a supply
 warning on every boot.
 
+`config/kernel/opi5-plus-supply-nodes.patch` adds the missing `VCC-supply`
+properties: 5 V for the speaker amplifier, 3.3 V for the headphone amplifier,
+and 3.3 V for the SPI NOR. Without them the audio amplifiers sit on a dummy
+regulator and DAPM cannot power-gate them, and both SPI and audio log a supply
+warning on every boot.
+
+The IR receiver needs two more patches. `opi5-plus-ir-pullup.patch` puts a
+pull-up on its open-drain input, which upstream leaves floating.
+`opi5-plus-ir-keymap.patch` adds the `rc-opi5-plus` table (NEC, address 0x90),
+names it from the node, and marks the node as a wakeup source so the power key
+can wake the box. `device/opi5_plus/keylayout/gpio_ir_recv.kl` maps the
+resulting Linux key codes to Android key codes, because `Generic.kl` has no
+entry for the D-pad centre, TV, TV input, VOD or setup keys. The NEC, Sony,
+RC-5 and RC-6 decoders are all retained, since the same remote sends SIRC for a
+few keys.
+
+The remote's TV and VOD buttons are declared as framework global keys by the
+static overlay `device/opi5_plus/overlay-app`, and the `Opi5Keys` app starts the
+TV app or the default player from them, so they work from any screen. The map
+has to be an overlay package: the ATV framework overlay ships its own
+`global_keys.xml` and beats a plain product overlay. SETUP is mapped straight to
+`KEYCODE_SETTINGS` and needs no handler.
+
 Audio routing, CEC and Bluetooth settings are still inherited from the Orange
 Pi 5 Pro product and are not yet retargeted.
 

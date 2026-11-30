@@ -16,6 +16,14 @@ PRODUCT_COPY_FILES += \
 # shared USB-Wi-Fi bundle does not carry.
 $(call inherit-product, device/opi/opi5_plus/firmware/pcie_wifi/pcie_wifi_firmware.mk)
 
+# Generic.kl has no entry for DPAD_CENTER, TV, TV_INPUT, VOD or SETUP, so the IR
+# receiver gets its own layout.  It is named after the input device, which is
+# how InputReader picks it.
+PRODUCT_COPY_FILES += \
+    device/opi/opi5_plus/keylayout/gpio_ir_recv.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/gpio_ir_recv.kl
+
+PRODUCT_PACKAGES += Opi5Keys
+
 # Both properties are system properties because a vendor rc script runs as
 # vendor_init, which SELinux denies for them.
 #

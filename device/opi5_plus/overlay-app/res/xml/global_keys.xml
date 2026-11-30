@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Overlay of the framework global key map for the Orange Pi 5 Plus remote.
+
+     This file replaces the ATV one, so it repeats the entries that overlay
+     carries and adds the remote's own buttons.  KEYCODE_TV moves from the
+     Google TV app to Opi5Keys so the button follows the app the user actually
+     uses, and VOD is a new entry; both are started by that receiver.  SETUP is
+     not listed: it is mapped to KEYCODE_SETTINGS, which the system already
+     handles.
+-->
+<global_keys version="1">
+    <key keyCode="KEYCODE_DVR" component="com.google.android.tv/.receiver.GlobalKeyReceiver" />
+    <key keyCode="KEYCODE_GUIDE" component="com.google.android.tv/.receiver.GlobalKeyReceiver" />
+    <key keyCode="KEYCODE_TV_INPUT" component="com.google.android.tv/.receiver.GlobalKeyReceiver" />
+    <key keyCode="KEYCODE_PAIRING" component="com.android.tv.settings/.GlobalKeyReceiver" dispatchWhenNonInteractive="true" />
+
+    <key keyCode="KEYCODE_TV" component="com.opi5.keys/.GlobalKeyReceiver" />
+    <key keyCode="KEYCODE_PROG_BLUE" component="com.opi5.keys/.GlobalKeyReceiver" />
+</global_keys>

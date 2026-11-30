@@ -1,0 +1,99 @@
+diff --git a/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5-plus.dts b/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5-plus.dts
+index 141cf1892..884a4790a 100644
+--- a/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5-plus.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5-plus.dts
+@@ -42,6 +42,9 @@ ir-receiver {
+ 		gpios = <&gpio4 RK_PB3 GPIO_ACTIVE_LOW>;
+ 		pinctrl-names = "default";
+ 		pinctrl-0 = <&ir_receiver_pin>;
++		linux,rc-map-name = "rc-opi5-plus";
++		/* The power key has to be able to wake the box again. */
++		wakeup-source;
+ 	};
+ 
+ 	rfkill {
+diff --git a/drivers/media/rc/keymaps/Makefile b/drivers/media/rc/keymaps/Makefile
+index d04572627..c7fc9eca8 100644
+--- a/drivers/media/rc/keymaps/Makefile
++++ b/drivers/media/rc/keymaps/Makefile
+@@ -57,6 +57,7 @@ obj-$(CONFIG_RC_MAP) += \
+ 			rc-genius-tvgo-a11mce.o \
+ 			rc-gotview7135.o \
+ 			rc-hauppauge.o \
++			rc-opi5-plus.o \
+ 			rc-hisi-poplar.o \
+ 			rc-hisi-tv-demo.o \
+ 			rc-imon-mce.o \
+diff --git a/drivers/media/rc/keymaps/rc-opi5-plus.c b/drivers/media/rc/keymaps/rc-opi5-plus.c
+new file mode 100644
+index 000000000..b7de3be21
+--- /dev/null
++++ b/drivers/media/rc/keymaps/rc-opi5-plus.c
+@@ -0,0 +1,67 @@
++// SPDX-License-Identifier: GPL-2.0+
++// rc-opi5-plus.c - Keytable for the IR remote shipped with the Orange Pi 5 Plus
++//
++// The remote is NEC, address 0x90.  Learned key by key on the board; the
++// numeric order below is the order the buttons were pressed, not a code
++// sequence.
++
++#include <media/rc-map.h>
++#include <linux/module.h>
++
++static struct rc_map_table opi5_plus[] = {
++	{ 0x916e, KEY_UP },
++	{ 0xdc23, KEY_DOWN },
++	{ 0x9c63, KEY_LEFT },
++	{ 0x8976, KEY_RIGHT },
++	{ 0x9d62, KEY_OK },
++
++	{ 0xa857, KEY_BACK },
++	{ 0xfc03, KEY_HOMEPAGE },
++	{ 0xdd22, KEY_MENU },
++
++	{ 0xd12e, KEY_VOLUMEUP },
++	{ 0xcc33, KEY_VOLUMEDOWN },
++	{ 0xac53, KEY_POWER },
++
++	{ 0xe41b, KEY_NUMERIC_1 },
++	{ 0x847b, KEY_NUMERIC_2 },
++	{ 0xc43b, KEY_NUMERIC_3 },
++	{ 0xf807, KEY_NUMERIC_4 },
++	{ 0x9867, KEY_NUMERIC_5 },
++	{ 0xd827, KEY_NUMERIC_6 },
++	{ 0xe817, KEY_NUMERIC_7 },
++	{ 0x8877, KEY_NUMERIC_8 },
++	{ 0xc837, KEY_NUMERIC_9 },
++	{ 0xf10e, KEY_NUMERIC_0 },
++
++	{ 0xec13, KEY_MODE },		/* air-mouse mode toggle */
++	{ 0xd926, KEY_TV },
++	{ 0xe11e, KEY_VOD },
++	{ 0x8d72, KEY_TV2 },		/* TV-SYS */
++	{ 0xe51a, KEY_SETUP },
++};
++
++static struct rc_map_list opi5_plus_map = {
++	.map = {
++		.scan     = opi5_plus,
++		.size     = ARRAY_SIZE(opi5_plus),
++		.rc_proto = RC_PROTO_NEC,
++		.name     = "rc-opi5-plus",
++	}
++};
++
++static int __init init_rc_map_opi5_plus(void)
++{
++	return rc_map_register(&opi5_plus_map);
++}
++
++static void __exit exit_rc_map_opi5_plus(void)
++{
++	rc_map_unregister(&opi5_plus_map);
++}
++
++module_init(init_rc_map_opi5_plus)
++module_exit(exit_rc_map_opi5_plus)
++
++MODULE_LICENSE("GPL");
++MODULE_DESCRIPTION("Orange Pi 5 Plus IR remote keytable");

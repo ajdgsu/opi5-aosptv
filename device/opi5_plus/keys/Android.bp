@@ -1,0 +1,14 @@
+// Receiver for the remote's TV and VOD keys.  Both are declared as global keys
+// in the framework overlay, so they arrive here instead of going to whichever
+// app is focused, and this app starts the matching activity.
+android_app {
+    name: "Opi5Keys",
+    srcs: ["src/**/*.java"],
+    platform_apis: true,
+    privileged: true,
+    certificate: "platform",
+    manifest: "AndroidManifest.xml",
+    optimize: {
+        enabled: false,
+    },
+}

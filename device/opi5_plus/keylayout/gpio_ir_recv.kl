@@ -1,0 +1,36 @@
+# Key layout for the Orange Pi 5 Plus IR receiver (input device gpio_ir_recv).
+#
+# The kernel keymap rc-opi5-plus turns the remote's NEC scancodes into the Linux
+# key codes below; this file turns those into Android key codes.  It exists
+# because Generic.kl has no entry for DPAD_CENTER, TV, TV_INPUT, VOD or SETUP.
+
+key 103   DPAD_UP
+key 108   DPAD_DOWN
+key 105   DPAD_LEFT
+key 106   DPAD_RIGHT
+key 352   DPAD_CENTER
+
+key 158   BACK
+key 172   HOME
+key 139   MENU
+
+key 115   VOLUME_UP
+key 114   VOLUME_DOWN
+key 116   POWER
+
+key 2     1
+key 3     2
+key 4     3
+key 5     4
+key 6     5
+key 7     6
+key 8     7
+key 9     8
+key 10    9
+key 11    0
+
+key 373   SYSRQ
+key 377   TV
+key 627   PROG_BLUE
+key 378   TV_INPUT
+key 141   SETTINGS

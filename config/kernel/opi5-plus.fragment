@@ -27,8 +27,13 @@ CONFIG_RFKILL_GPIO=m
 CONFIG_RC_CORE=m
 CONFIG_RC_DEVICES=y
 CONFIG_RC_DECODERS=y
+# Built in so the map exists before the receiver registers.
 CONFIG_RC_MAP=y
 CONFIG_IR_NEC_DECODER=m
+# The bundled remote mixes SIRC for some keys with NEC for the rest.
+CONFIG_IR_SONY_DECODER=m
+CONFIG_IR_RC6_DECODER=m
+CONFIG_IR_RC5_DECODER=m
 CONFIG_IR_GPIO_CIR=m
 CONFIG_SENSORS_PWM_FAN=m
 

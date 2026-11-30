@@ -51,3 +51,26 @@ on early-init
     write /proc/sys/kernel/modprobe /system/bin/modprobe
     exec - root root -- /system/bin/insmod /vendor/lib/modules/iwlwifi.ko
     exec - root root -- /system/bin/insmod /vendor/lib/modules/iwlmvm.ko
+
+# The IR receiver has the same problem from the other side: rc-core loads as a
+# dependency of the receiver driver, but the NEC decoder has no device of its
+# own, so nothing ever pulls it in and the protocol can never be enabled.  Load
+# the core and the decoder before the receiver binds.
+on early-init
+    exec - root root -- /system/bin/insmod /vendor/lib/modules/rc-core.ko
+    exec - root root -- /system/bin/insmod /vendor/lib/modules/ir-nec-decoder.ko
+    # RC_MAP can only be a module while rc-core is one, and the map has to
+    # be registered before the receiver probes for its name to resolve.
+    exec - root root -- /system/bin/insmod /vendor/lib/modules/rc-opi5-plus.ko
+    # Bind the receiver only now: ueventd can reach the platform device
+    # before early-init, and a probe without the map registered falls back
+    # to rc-empty.
+    exec - root root -- /system/bin/insmod /vendor/lib/modules/gpio-ir-recv.ko
+
+# ueventd reaches the platform device before the early-init module loads, so the
+# first probe finds no keymap and falls back to rc-empty.  Re-probe once
+# everything is in and enable the protocol the remote uses.
+on boot
+    write /sys/bus/platform/drivers/gpio_ir_recv/unbind ir-receiver
+    write /sys/bus/platform/drivers/gpio_ir_recv/bind ir-receiver
+    write /sys/class/rc/rc0/protocols nec
