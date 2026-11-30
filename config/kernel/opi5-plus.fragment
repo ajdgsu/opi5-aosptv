@@ -2,3 +2,13 @@
 # defconfig only ships the driver as a module, and trim-kernel-modules.sh drops
 # modules outside its whitelist, so build it in.
 CONFIG_R8169=y
+
+# The USB-C port of the Plus runs through a fusb302 Type-C controller, and the
+# board DTS requests role negotiation with "usb-role-switch".  Without this
+# option dwc3 ignores the property, leaves the port on its OTG block and never
+# publishes a UDC, so adbd has nothing to bind the gadget to.
+CONFIG_USB_ROLE_SWITCH=y
+# The role switch is driven by the Type-C controller; without it the switch is
+# registered but nobody sets a role.
+CONFIG_TYPEC=y
+CONFIG_TYPEC_FUSB302=y

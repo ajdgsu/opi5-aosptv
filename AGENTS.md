@@ -8,6 +8,10 @@
   build and never deploy a rebuilt kernel with stale modules.
 - Keep all build output and temporary files below this repository; do not use
   `/tmp` for large or compiler-generated data.
+- For incremental work follow `docs/DEV-LOOP.md` and push the artifact instead
+  of rebuilding the image. A full build is required only when the build graph
+  changes (product configuration, `Android.bp`/`Android.mk`, added or removed
+  modules, board/variant switch).
 - OSS builds contain neither GApps nor Widevine. Custom builds require
   user-supplied GApps; Widevine L3 is required only when explicitly enabled.
 - Flicky is an F-Droid store client designed for Android TV, not a media
@@ -19,7 +23,9 @@
   those inputs are hosted.
 - Every build requires the ignored `config/adb/adbkey.pub`.  Never read, copy,
   commit, or package the corresponding private `adbkey`.
-- Keep USB-C in host-capable mode and use Ethernet ADB.
+- On the Orange Pi 5, keep USB-C in host-capable mode and use Ethernet ADB. The
+  Plus has a dedicated USB-C port and serves ADB over a USB gadget on it, so
+  using that port as a host there costs adb until reboot.
 - Do not add timing-based workarounds without explicit user approval.
 - Do not flash physical media automatically.  Generate an exact guarded
   `pkexec` command and wait for the user to run it.

@@ -16,6 +16,13 @@ guarded command; `--flash` runs it.
 5. It writes the matching backup partition table at the end of the flash and
    reads both tables back for comparison before resetting the board.
 
+The board boots from its SPI NOR flash, not from the eMMC, so the eMMC alone is
+not enough. `build-plus-emmc.sh` therefore also passes the U-Boot blob with
+`--spi-loader`. The script switches to the SPI storage, writes the blob at
+sector 64, reads it back in full and compares before touching the eMMC, then
+switches back. The SPI write is the one part that cannot be skipped: a board
+with a stale or absent SPI loader will not start the freshly written image.
+
 `rkdeveloptool` is built from source into `out/opi5/host-tools`; no package is
 installed. Writing the image over USB takes a while and must not be interrupted.
 

@@ -48,7 +48,7 @@ cat > "$MOCK_BIN/debugfs" <<'EOF'
 request=${2:-}
 present=0
 case "$request" in
-  *vendor_sepolicy.cil*)
+  *_sepolicy.cil*)
     if [[ ${MOCK_MEMFD_CLASS_POLICY:-good} == good ]]; then
       echo '(policycap memfd_class)'
     fi
@@ -63,10 +63,51 @@ case "$request" in
       echo '(allow audioserver tmpfs_202604 (file (read write map)))'
       echo '(allow system_server audioserver_tmpfs_202604 (file (read write map)))'
     fi
+    case ${MOCK_FFS_POLICY:-good} in
+      good) echo '(allow init fs_type (filesystem (mount remount)))' ;;
+      # User builds exclude debugfs_type; checkpolicy emits an anonymous
+      # attribute for that negated set.
+      user) echo '(allow init base_typeattr_820 (filesystem (mount remount)))' ;;
+      # Only remount/unmount: must not satisfy a mount check.
+      remount) echo '(allow init fs_type (filesystem (remount unmount)))' ;;
+    esac
     exit 0
     ;;
   *'/system/build.prop'*)
     printf 'ro.build.version.incremental=%s\n' "${MOCK_SYSTEM_BUILD_ID:-OPI5.test-build}"
+    printf 'service.adb.root=%s\n' "${MOCK_ADB_ROOT:-1}"
+    printf 'persist.sys.usb.config=%s\n' "${MOCK_USB_CONFIG-adb}"
+    exit 0
+    ;;
+  *'/etc/init/hw/init.opi5.usb.rc'*)
+    if [[ $request == *stat* ]]; then
+      if [[ ${MOCK_USB_SCRIPT:-gadget} == missing ]]; then
+        echo 'cat: File not found by ext2_lookup'
+      else
+        echo 'Inode: 43   Type: regular'
+      fi
+      exit 0
+    fi
+    case ${MOCK_USB_SCRIPT:-gadget} in
+      gadget)
+        # The real script, including its header comment, so a verifier that
+        # matches the property name in prose is caught here.
+        cat "$MOCK_USB_SCRIPT_FILE"
+        ;;
+      tcp)
+        printf 'on boot\n    setprop sys.usb.controller fc000000.usb\n'
+        printf '    setprop service.adb.tcp.port 5555\n'
+        ;;
+      ethernet)
+        # The real shared script: no sys.usb.controller, so the controller
+        # check is the discriminator here.
+        printf 'on boot\n    setprop service.adb.tcp.port 5555\n'
+        printf '    setprop sys.usb.configfs 2\n'
+        ;;
+      missing)
+        printf 'cat: File not found by ext2_lookup\n'
+        ;;
+    esac
     exit 0
     ;;
   *'cat /product/etc/build.prop'*)
@@ -126,8 +167,10 @@ run_verifier() {
   local profile=$1 widevine=$2 variant=${3:-user} source=$SOURCE
   [[ $profile != oss ]] || source=$OSS_SOURCE
   env PATH="$MOCK_BIN:$PATH" OPI5_KERNEL_PACKAGE_DIR="$PACKAGE_DIR" \
+    MOCK_USB_SCRIPT_FILE="$ROOT/device/opi5_plus/init.opi5.usb.rc" \
     "$ROOT/tools/verify-release.sh" --profile "$profile" --widevine "$widevine" --variant "$variant" \
-    --build-id test-build --source "$source" --kernel-out "$KERNEL_OUT"
+    --build-id test-build --source "$source" --kernel-out "$KERNEL_OUT" \
+    --usb-gadget "${USB_GADGET_ARG:-}"
 }
 
 # Hardened builds must not request permissive SELinux, while development builds
@@ -171,6 +214,83 @@ if MOCK_ADB_KEYS_PRESENT=1 MOCK_LOGCATD_PRESENT=1 \
   echo "User image containing persistent logcatd was accepted" >&2
   exit 1
 fi
+
+# USB gadget builds must ship the gadget script, open no TCP listener and run
+# adbd as root.
+USB_GADGET_ARG=1 MOCK_ADB_KEYS_PRESENT=1 run_verifier custom disabled >/dev/null
+if USB_GADGET_ARG=1 MOCK_USB_SCRIPT=ethernet \
+    run_verifier custom disabled >/dev/null 2>&1; then
+  echo "USB gadget build that shipped the Ethernet ADB script was accepted" >&2
+  exit 1
+fi
+if USB_GADGET_ARG=1 MOCK_USB_SCRIPT=tcp run_verifier custom disabled >/dev/null 2>&1; then
+  echo "USB gadget build that kept TCP adb enabled was accepted" >&2
+  exit 1
+fi
+# debugfs exits 0 for a missing path, so absence must be judged by output and
+# reported as absence rather than as the wrong script shipping.
+if missing_out=$(USB_GADGET_ARG=1 MOCK_USB_SCRIPT=missing \
+    run_verifier custom disabled 2>&1); then
+  echo "USB gadget build without the USB init script was accepted" >&2
+  exit 1
+fi
+grep -qF 'is missing /etc/init/hw/init.opi5.usb.rc' <<<"$missing_out" || {
+  echo "Missing USB init script reported with the wrong cause: $missing_out" >&2
+  exit 1
+}
+if USB_GADGET_ARG=1 MOCK_ADB_ROOT=0 run_verifier custom disabled >/dev/null 2>&1; then
+  echo "USB gadget build without root adbd was accepted" >&2
+  exit 1
+fi
+if USB_GADGET_ARG=1 MOCK_USB_CONFIG= run_verifier custom disabled >/dev/null 2>&1; then
+  echo "USB gadget build without persist.sys.usb.config=adb was accepted" >&2
+  exit 1
+fi
+if USB_GADGET_ARG=1 MOCK_FFS_POLICY=bad run_verifier custom disabled >/dev/null 2>&1; then
+  echo "USB gadget build without the platform init functionfs mount rule was accepted" >&2
+  exit 1
+fi
+if USB_GADGET_ARG=1 MOCK_FFS_POLICY=remount run_verifier custom disabled >/dev/null 2>&1; then
+  echo "Policy granting only remount/unmount satisfied the mount check" >&2
+  exit 1
+fi
+# User builds compile the rule against an anonymous attribute.
+USB_GADGET_ARG=1 MOCK_ADB_KEYS_PRESENT=1 MOCK_FFS_POLICY=user \
+  run_verifier custom disabled user >/dev/null
+if USB_GADGET_ARG=2 run_verifier custom disabled >/dev/null 2>&1; then
+  echo "Invalid --usb-gadget value was accepted" >&2
+  exit 1
+fi
+# 0 is an explicit "off": the Ethernet script passes and the gadget checks skip.
+MOCK_ADB_KEYS_PRESENT=1 MOCK_USB_SCRIPT=ethernet USB_GADGET_ARG=0 \
+  run_verifier custom disabled >/dev/null
+# A trailing --usb-gadget with no value must fail as usage, not as unbound.
+set +e
+env PATH="$MOCK_BIN:$PATH" OPI5_KERNEL_PACKAGE_DIR="$PACKAGE_DIR" \
+  MOCK_USB_SCRIPT_FILE="$ROOT/device/opi5_plus/init.opi5.usb.rc" \
+  "$ROOT/tools/verify-release.sh" --profile custom --widevine disabled --variant user \
+  --build-id test-build --source "$SOURCE" --kernel-out "$KERNEL_OUT" --usb-gadget \
+  >/dev/null 2>&1
+usb_arg_rc=$?
+set -e
+[[ $usb_arg_rc == 2 ]] || {
+  echo "--usb-gadget without a value exited $usb_arg_rc, expected 2" >&2
+  exit 1
+}
+# The gadget contract is variant independent and must also hold on userdebug.
+cp "$TEST_ROOT/userdebug.scr" "$PRODUCT_OUT/boot.img"
+USB_GADGET_ARG=1 MOCK_ADB_KEYS_PRESENT=1 MOCK_LOGCATD_PRESENT=1 \
+  run_verifier custom disabled userdebug >/dev/null
+if USB_GADGET_ARG=1 MOCK_ADB_KEYS_PRESENT=1 MOCK_LOGCATD_PRESENT=1 MOCK_ADB_ROOT=0 \
+    run_verifier custom disabled userdebug >/dev/null 2>&1; then
+  echo "Userdebug USB gadget build without root adbd was accepted" >&2
+  exit 1
+fi
+cp "$TEST_ROOT/user.scr" "$PRODUCT_OUT/boot.img"
+# A board without a gadget port keeps the Ethernet script and must not be held
+# to the gadget contract.
+MOCK_ADB_KEYS_PRESENT=1 MOCK_USB_SCRIPT=ethernet MOCK_ADB_ROOT=0 MOCK_USB_CONFIG= \
+  run_verifier custom disabled >/dev/null
 
 # debugfs returns success even for a missing path; absence must be judged by output.
 MOCK_ADB_KEYS_PRESENT=1 MOCK_WIDEVINE_PRESENT=0 run_verifier custom disabled >/dev/null

@@ -1,0 +1,42 @@
+# USB debugging for the Orange Pi 5 Plus.
+#
+# The Plus has a dedicated dual-role USB-C port, so adbd runs over a USB gadget.
+# The shared Orange Pi 5 script keeps adbd on authenticated Ethernet/TCP because
+# that board's only dual-role port shares a controller with an upright USB-A
+# socket; this product replaces that script instead of reusing it.
+#
+# Android 17 has no USB gadget HAL on this board, so UsbDeviceManager falls back
+# to UsbHandlerLegacy and only publishes sys.usb.config.  init owns the configfs
+# gadget: it creates the skeleton here, and init.usb.configfs.rc links ffs.adb
+# into the configuration and pulls the gadget up once adbd reports through
+# sys.usb.ffs.ready.  No service.adb.tcp.port is set, so adbd opens no listener
+# on the network.
+
+on init
+    mkdir /config/usb_gadget/g1 0770 shell shell
+    write /config/usb_gadget/g1/idVendor 0x18d1
+    write /config/usb_gadget/g1/idProduct 0x4ee7
+
+    mkdir /config/usb_gadget/g1/strings/0x409 0770 shell shell
+    write /config/usb_gadget/g1/strings/0x409/manufacturer OrangePi
+    write /config/usb_gadget/g1/strings/0x409/product "Orange Pi 5 Plus"
+
+    # Only the functions this kernel actually provides: it has no MTP, PTP,
+    # accessory or audio_source gadget functions, so a config that selects one
+    # of those binds with no interface.
+    mkdir /config/usb_gadget/g1/functions/ffs.adb
+    mkdir /config/usb_gadget/g1/functions/midi.gs5
+    mkdir /config/usb_gadget/g1/configs/b.1 0770 shell shell
+    mkdir /config/usb_gadget/g1/configs/b.1/strings/0x409 0770 shell shell
+    write /config/usb_gadget/g1/configs/b.1/MaxPower 500
+
+    mkdir /dev/usb-ffs 0775 shell shell
+    mkdir /dev/usb-ffs/adb 0770 shell shell
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+
+on boot
+    # UDC of the usb_host0_xhci node in the board DTS; the gadget HAL hardcodes
+    # the same name.
+    setprop sys.usb.controller fc000000.usb
+    setprop sys.usb.configfs 1
+    start adbd

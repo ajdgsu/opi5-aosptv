@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
 PROFILE= WIDEVINE= VARIANT= BUILD_ID= SOURCE= KERNEL_OUT= ANDROID_OUT=
-DTB=rk3588s-orangepi-5.dtb PRODUCT="Orange Pi 5"
+DTB=rk3588s-orangepi-5.dtb PRODUCT="Orange Pi 5" USB_GADGET=
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --profile) PROFILE=$2; shift 2 ;;
@@ -15,12 +15,18 @@ while [[ $# -gt 0 ]]; do
     --kernel-out) KERNEL_OUT=$2; shift 2 ;;
     --dtb) DTB=$2; shift 2 ;;
     --product) PRODUCT=$2; shift 2 ;;
+    --usb-gadget)
+      [[ $# -ge 2 && ${2:-} != --* ]] || { echo "Missing value for --usb-gadget" >&2; exit 2; }
+      USB_GADGET=$2; shift 2 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
 [[ $VARIANT == userdebug || $VARIANT == user ]] || { echo "Invalid build variant" >&2; exit 2; }
 [[ -n $BUILD_ID ]] || { echo "Missing build ID" >&2; exit 2; }
 [[ $DTB =~ ^rk3588s?-[a-z0-9-]+\.dtb$ ]] || { echo "Invalid DTB name: $DTB" >&2; exit 2; }
+[[ -z $USB_GADGET || $USB_GADGET == 0 || $USB_GADGET == 1 ]] || {
+  echo "Invalid --usb-gadget value: $USB_GADGET" >&2; exit 2;
+}
 [[ -n $PRODUCT ]] || { echo "Missing product name" >&2; exit 2; }
 ANDROID_OUT=${ANDROID_OUT:-$SOURCE/out}
 PRODUCT_OUT="$ANDROID_OUT/target/product/opi5_pro"
@@ -137,7 +143,45 @@ else
     /system/bin/logcatd "userdebug persistent log daemon"
 fi
 require_image_path "$PRODUCT_OUT/system.img" \
-  /product/etc/security/adb_keys "pre-authorized Ethernet ADB public key"
+  /product/etc/security/adb_keys "pre-authorized ADB public key"
+if [[ $USB_GADGET == 1 ]]; then
+  # debugfs exits 0 even when cat misses the path, so check presence first;
+  # otherwise a missing script reads as "the wrong script shipped".
+  image_path_exists "$PRODUCT_OUT/vendor.img" /etc/init/hw/init.opi5.usb.rc || {
+    echo "vendor.img is missing /etc/init/hw/init.opi5.usb.rc" >&2
+    exit 2
+  }
+  usb_script=$(debugfs -R "cat /etc/init/hw/init.opi5.usb.rc" \
+    "$PRODUCT_OUT/vendor.img" 2>/dev/null)
+  grep -qE '^[[:space:]]*setprop sys\.usb\.controller fc000000\.usb$' <<<"$usb_script" || {
+    echo "vendor.img ships the Ethernet USB script instead of the USB gadget script" >&2
+    exit 2
+  }
+  # Match the command, not the token: the script's own header explains why no
+  # TCP listener is opened and names the property.
+  if grep -qE '^[[:space:]]*setprop[[:space:]]+service\.adb\.tcp\.port([[:space:]]|$)' \
+    <<<"$usb_script"; then
+    echo "The USB gadget script still enables TCP adb" >&2
+    exit 2
+  fi
+  require_partition_property "$PRODUCT_OUT/system.img" /system/build.prop \
+    service.adb.root 1 "default adbd privilege level"
+  # Without this, sys.usb.config is never set on a user build and the gadget is
+  # never bound.
+  require_partition_property "$PRODUCT_OUT/system.img" /system/build.prop \
+    persist.sys.usb.config adb "default USB functions"
+  # The rc's mount runs in the init domain, which may mount any fs_type. On
+  # user builds the rule excludes debugfs_type and checkpolicy compiles that to
+  # an anonymous attribute (base_typeattr_N), so accept both object shapes. The
+  # optional suffix groups tolerate policy-versioned type names.
+  gadget_policy=$(debugfs -R "cat /etc/selinux/plat_sepolicy.cil" \
+    "$PRODUCT_OUT/system.img" 2>/dev/null)
+  grep -qE 'allow init(_[^ ]+)? (fs_type(_[^ ]+)?|base_typeattr_[0-9]+) \(filesystem \([^)]*\bmount\b' \
+    <<<"$gadget_policy" || {
+    echo "Platform policy does not let init mount functionfs" >&2
+    exit 2
+  }
+fi
 cmp "$KERNEL_OUT/arch/arm64/boot/Image" "$OPI5_KERNEL_PACKAGE_DIR/Image"
 cmp "$KERNEL_OUT/arch/arm64/boot/dts/rockchip/$DTB" "$OPI5_KERNEL_PACKAGE_DIR/$DTB"
 grep -qx "fdtfile=$DTB" "$OPI5_KERNEL_PACKAGE_DIR/config.txt" || {

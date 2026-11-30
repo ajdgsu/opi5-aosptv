@@ -47,8 +47,10 @@ The following have been exercised on an Orange Pi 5 v1.2 with 8 GB RAM:
   HDR capabilities.
 - The standard OSS product contains no proprietary Google apps or Widevine.
 - Chromecast built-in receiver functionality is not included.
-- USB gadget ADB is intentionally not enabled because it conflicts with the
-  shared upright USB-A host path; use Ethernet ADB.
+- USB gadget ADB is intentionally not enabled on the Orange Pi 5 because its
+  dual-role port shares a controller with an upright USB-A socket; use Ethernet
+  ADB there. The Orange Pi 5 Plus instead runs adbd over its dedicated USB-C
+  port and opens no TCP listener.
 
 ## Media support
 
@@ -112,6 +114,10 @@ cd opi5-aosptv
 ./bootstrap.sh --profile oss
 ./build.sh --profile oss --variant userdebug
 ```
+
+For day-to-day changes on a running board, `docs/DEV-LOOP.md` pushes the
+rebuilt artifact instead of rebuilding the image; a full build costs a soong
+re-analysis and is only needed when the build graph changes.
 
 `userdebug` is the default and is intended for board development. A `user`
 variant is also available for locally release-signed, non-debuggable,

@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+# Before device.mk, so its USB script copy wins; see device_plus.mk.
+$(call inherit-product, device/opi/opi5_plus/device_plus.mk)
 $(call inherit-product, device/opi/opi5_pro/aosp_opi5_tv_oss.mk)
 
 # The common makefile expands PRODUCT_MODEL immediately, so both the display

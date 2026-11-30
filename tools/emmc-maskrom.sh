@@ -8,14 +8,15 @@ set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source "$ROOT/lib/disk-layout.sh"
 
-IMAGE= LOADER= TOOL=
+IMAGE= LOADER= TOOL= SPI_LOADER=
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --image) IMAGE=${2:-}; shift 2 ;;
     --loader) LOADER=${2:-}; shift 2 ;;
+    --spi-loader) SPI_LOADER=${2:-}; shift 2 ;;
     --tool) TOOL=${2:-}; shift 2 ;;
     --help|-h)
-      echo "Usage: $0 --image PATH --loader PATH --tool PATH"
+      echo "Usage: $0 --image PATH --loader PATH [--spi-loader PATH] --tool PATH"
       exit 0
       ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -37,6 +38,7 @@ confirm() {
 [[ -n $IMAGE && -f $IMAGE ]] || die "Missing --image"
 [[ -n $LOADER && -f $LOADER ]] || die "Missing --loader"
 [[ -n $TOOL && -x $TOOL ]] || die "Missing --tool"
+[[ -z $SPI_LOADER || -f $SPI_LOADER ]] || die "Missing --spi-loader file"
 for tool in dd sfdisk truncate cmp jq awk stat; do
   command -v "$tool" >/dev/null || die "Missing host tool: $tool"
 done
@@ -47,14 +49,54 @@ trap 'rm -rf -- "$WORK"' EXIT
 
 devices=$("$TOOL" ld | grep -c '^DevNo=' || true)
 [[ $devices == 1 ]] || die "Expected exactly one maskrom device, found $devices"
-# rci reports the raw Rockchip chip id, e.g. "35880000" for RK3588.
-chip=$("$TOOL" rci | sed -n 's/^Chip Info: *//p' | tr -d '\r')
-[[ $chip == *3588* ]] || die "Device reports chip '${chip:-unknown}', expected RK3588"
-printf 'Maskrom device: %s\n' "$chip"
-confirm MASKROM "This writes $(basename "$IMAGE") to the board eMMC and erases it."
+if [[ -n $SPI_LOADER ]]; then
+  # The blob holds a "RKNS" idblock at sector 64; the SPL takes the payload
+  # from the fixed sector 0x4000, so the whole file goes to the SPI NOR as is.
+  [[ $(head -c 4 "$SPI_LOADER") == RKNS ]] ||
+    die "SPI loader has no RKNS idblock"
+  (( $(stat -c %s "$SPI_LOADER") % OPI5_SECTOR_SIZE == 0 )) ||
+    die "SPI loader is not sector aligned"
+  confirm MASKROM "This overwrites the SPI boot flash with $(basename "$SPI_LOADER") and erases the eMMC."
+else
+  confirm MASKROM "This writes $(basename "$IMAGE") to the board eMMC and erases it."
+fi
 
-"$TOOL" db "$LOADER"
-info=$("$TOOL" rfi)
+# The maskrom ROM answers only a subset of the protocol; chip and flash info
+# both need the loader running. The chip query fails until then, so it also
+# tells whether a loader from an interrupted run is still up: re-downloading
+# over a live loader hangs, so only download when the query does not answer.
+read_chip() {
+  "$TOOL" rci | sed -n 's/^Chip Info: *//p' | tr -d '\r'
+}
+if ! chip=$(read_chip) || [[ -z $chip ]]; then
+  "$TOOL" db "$LOADER"
+  chip=$(read_chip) || die "Unable to read chip info"
+fi
+# rci prints the chip id as raw bytes with the most significant byte last, so
+# RK3588 arrives as "38 38 35 33". Some builds print a plain hex word instead;
+# accept both shapes.
+[[ $chip == '38 38 35 33'* || $chip == *3588* ]] ||
+  die "Device reports chip '${chip:-unknown}', expected RK3588"
+printf 'Maskrom device: RK3588 (%s)\n' "$chip"
+
+if [[ -n $SPI_LOADER ]]; then
+  "$TOOL" cs 9
+  spi_info=$("$TOOL" rfi) || die "Unable to read SPI flash info"
+  spi_capacity=$(sed -n 's/.*Flash Size: *\([0-9][0-9]*\) Sectors.*/\1/p' <<<"$spi_info" | head -n1)
+  [[ $spi_capacity =~ ^[1-9][0-9]*$ ]] || die "Unable to read SPI flash capacity"
+  spi_sectors=$(( $(stat -c %s "$SPI_LOADER") / OPI5_SECTOR_SIZE ))
+  (( spi_capacity >= 64 + spi_sectors )) || die "SPI loader does not fit the SPI flash"
+  "$TOOL" wl 64 "$SPI_LOADER"
+  "$TOOL" rl 64 "$spi_sectors" "$WORK/spi-readback.bin"
+  # The loader stamps its own storage tag ("SNOR" and a descriptor) over the
+  # zeroed idblock padding at 0x30, so compare around it rather than the whole
+  # file: the header before it and everything from 0x60 on must match.
+  cmp -n 48 "$SPI_LOADER" "$WORK/spi-readback.bin"
+  cmp -i 96 "$SPI_LOADER" "$WORK/spi-readback.bin"
+  printf 'SPI boot flash written and verified: sectors 64-%s\n' "$(( 63 + spi_sectors ))"
+fi
+"$TOOL" cs 1
+info=$("$TOOL" rfi) || die "Unable to read flash info"
 capacity=$(sed -n 's/.*Flash Size: *\([0-9][0-9]*\) Sectors.*/\1/p' <<<"$info" | head -n1)
 [[ $capacity =~ ^[1-9][0-9]*$ ]] || die "Unable to read flash capacity"
 minimum=$(( OPI5_USERDATA_START + OPI5_ALIGNMENT_SECTORS ))

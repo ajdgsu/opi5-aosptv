@@ -37,6 +37,11 @@ grep -Fq './configure-release-signing' docs/BUILDING.md
 grep -Fq 'first build automatically creates local signing' README.md
 grep -Fq 'may wake the device without a remote key being pressed' README.md
 grep -Fq 'Hardware-accelerated 4K60 video playback' README.md
+# The incremental loop is the default workflow; a full build is the exception.
+grep -Fq 'docs/DEV-LOOP.md' AGENTS.md
+grep -Fq 'adb remount' docs/DEV-LOOP.md
+grep -Fq 'against a different kernel build' docs/DEV-LOOP.md
+grep -Fq 'Required whenever the build graph changes' docs/DEV-LOOP.md
 grep -Fq 'AV1 playback at 3840 x 2160 and 60 fps has been validated' README.md
 grep -Fq 'synchronized visual' README.md
 grep -Fq 'Auto, Relative,' README.md
@@ -62,6 +67,10 @@ grep -Fq 'opi5-plus-opp-24ghz.patch' docs/BUILDING.md
 grep -Fq 'overclock beyond the RK3588 rating' docs/BUILDING.md
 grep -Fq 'hold the MASKROM button' docs/FLASHING.md
 grep -Fq 'https://github.com/armbian/rkbin' docs/UPSTREAMS.md
+grep -Fq 'https://github.com/orangepi-xunlong/u-boot-orangepi' docs/UPSTREAMS.md
+grep -Fq 'has no rk3588 code' docs/BUILDING.md
+grep -Fq 'config/uboot-vendor/patches' docs/BUILDING.md
+grep -Fq 'orangepi_5_plus_defconfig' docs/BUILDING.md
 grep -Fq 'https://github.com/rockchip-linux/rkdeveloptool' docs/UPSTREAMS.md
 
 vendor_repo="$ROOT/sources/oss/vendor/opi"

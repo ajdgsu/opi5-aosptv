@@ -21,10 +21,16 @@ rate limits and can be overridden with `OPI5_SYNC_JOBS`.
 
 ## Build variants
 
-Content profiles and Android build variants are independent. Authenticated
-Ethernet ADB is enabled in every variant because the board deliberately keeps
-all external USB connectors in host mode. `userdebug` is the default and also
-keeps persistent kernel-log capture for development:
+Content profiles and Android build variants are independent. ADB is enabled in
+every variant. `user` builds set `ro.adb.secure=1` and accept only a host whose
+public key is the packaged one; `userdebug` leaves it unset, so adbd accepts any
+host key. The Orange Pi 5 keeps all external USB connectors in host mode and
+therefore serves ADB over Ethernet; the Orange Pi 5 Plus serves it over a USB
+gadget on its USB-C port and opens no TCP listener. On `userdebug` the Plus also
+starts adbd as root (`service.adb.root=1`), so `adb shell` is a root shell
+without an `adb root` step; `user` builds still drop to `shell` because
+`ro.debuggable=0`. `userdebug` is the default and also keeps persistent
+kernel-log capture for development:
 
 ```bash
 ./build.sh --profile oss --variant userdebug
@@ -108,17 +114,33 @@ leaves about 2.5 GiB of userdata, and the maskrom writer grows userdata to the
 real flash capacity afterwards. Override the variable for a different size; the
 image must stay above the fixed partition layout.
 
-U-Boot is built from mainline `u-boot` tag `v2026.10` with the upstream Orange
-Pi 5 Plus port, the two RK3588 cold-boot patches Armbian carries, and the
-`rk3588_bl31_v1.48.elf` / `rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.20_20250926.bin`
-blobs from `armbian/rkbin`. Sources are cached under `remotes/`, output under
-`out/opi5/uboot`. `tools/verify-uboot.py` rejects an image without the Plus
-device tree or one that would overlap the boot partition.
+The board boots from its SPI NOR flash. U-Boot is written there at sector 64
+and the eMMC only holds the system, so `build-plus-emmc.sh` passes the blob to
+`tools/emmc-maskrom.sh` as `--spi-loader` and that write is verified by
+readback. Writing only the eMMC leaves the old boot loader in place.
 
-U-Boot has no `LLVM=1` support and is compiled with `aarch64-linux-gnu-gcc`,
-which must be installed. Its host tools still call the OpenSSL ENGINE API that
-OpenSSL 4 removed; when the default `libcrypto` lacks it, the script links the
-host tools against `libcrypto.so.3` through a local symlink directory.
+U-Boot comes from the vendor tree `orangepi-xunlong/u-boot-orangepi` branch
+`v2017.09-rk3588` with `orangepi_5_plus_defconfig`, packed with the
+`RK3588MINIALL.ini` and blobs of `rockchip-linux/rkbin`.
+`OPI5_UBOOT_SOURCE=reference` instead extracts the boot sectors of the
+Ubuntu-Rockchip 2.4.0 image with `tools/fetch-uboot-plus.sh`; that blob also
+boots this board and is a fallback if the vendor build regresses. Mainline
+`u-boot` v2026.10 builds as well but hung before USB with no console: its
+`drivers/video` has no rk3588 code, so the failure is invisible on screen.
+
+Both builders produce a single blob with the loader first and `uboot.img` at
+the sector the SPL falls back to (`0x4000`); the image has no `uboot`
+partition, so that fixed offset is what places the payload.
+`tools/verify-uboot.py` rejects an image without the Plus device tree or one
+that would overlap the boot partition.
+
+The vendor tree predates GCC 16 and Python 3, so the script passes
+`KCFLAGS=-Wno-error`, ports the FIT generator through
+`config/uboot-vendor/patches`, and puts a `python2` shim in front of
+`python3`. The same patch set enables the legacy image format (without it the
+`boot.scr` header runs as text), the `sleep` and `led` commands, and adds the
+blue LED node the boot script blinks. U-Boot is compiled with
+`aarch64-linux-gnu-gcc`, which must be installed.
 
 The kernel additionally merges `config/kernel/opi5-plus.fragment` so the two
 RTL8125 ports get `CONFIG_R8169`, and applies

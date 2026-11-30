@@ -1,0 +1,29 @@
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# The shared Orange Pi 5 device tree keeps adbd on authenticated Ethernet/TCP
+# because that board's dual-role port shares a controller with a USB-A socket.
+# The Plus owns a dedicated USB-C port, so it ships a gadget-based USB script
+# instead.  build/make/core/Makefile installs the first PRODUCT_COPY_FILES entry
+# for a destination and ignores later ones, so the product makefiles inherit
+# this file before device.mk and the copy below replaces the shared script.
+PRODUCT_COPY_FILES += \
+    device/opi/opi5_plus/init.opi5.usb.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.opi5.usb.rc
+
+# Both properties are system properties because a vendor rc script runs as
+# vendor_init, which SELinux denies for them.
+#
+# adbd reads service.adb.root once at startup.  A build.prop value makes it keep
+# root without a manual "adb root"; user builds are unaffected because
+# ro.debuggable=0 still forces the privilege drop.
+#
+# persist.sys.usb.config is the only boot-time source of sys.usb.config, which
+# init.usb.configfs.rc needs to bind the gadget, and AdbService derives the USB
+# ADB setting from it.  build/make/tools/post_process_props.py adds it by
+# itself only when ro.debuggable=1, so user builds would otherwise ship no USB
+# ADB at all.  Setting it here is idempotent: the post-processing step leaves a
+# value that already contains "adb" alone.
+PRODUCT_SYSTEM_PROPERTIES += \
+    service.adb.root=1 \
+    persist.sys.usb.config=adb

@@ -58,20 +58,20 @@ mkdir -p "$TMPDIR" "$GOCACHE" "$KERNEL_OUT" "$KERNEL_PACKAGE"
 
 # Board patches are committed locally so the source project stays clean for the
 # release verifier. A fixed identity and date keep the resulting build ID stable.
-if [[ -n $OPI5_KERNEL_PATCH ]]; then
-  if git -C "$KERNEL_ROOT" apply --check "$OPI5_KERNEL_PATCH" 2>/dev/null; then
-    git -C "$KERNEL_ROOT" apply "$OPI5_KERNEL_PATCH"
-    dts_path=$(sed -n 's|^+++ b/||p' "$OPI5_KERNEL_PATCH" | head -n1)
+for patch in $OPI5_KERNEL_PATCH; do
+  if git -C "$KERNEL_ROOT" apply --check "$patch" 2>/dev/null; then
+    git -C "$KERNEL_ROOT" apply "$patch"
+    mapfile -t patched < <(sed -n 's|^+++ b/||p' "$patch")
     GIT_AUTHOR_NAME=opi5 GIT_AUTHOR_EMAIL=opi5@builder \
     GIT_COMMITTER_NAME=opi5 GIT_COMMITTER_EMAIL=opi5@builder \
     GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z" \
-      git -C "$KERNEL_ROOT" commit -q -m "opi5: raise the 2.4 GHz CPU OPP ceiling on Orange Pi 5 Plus" \
-      -- "$dts_path"
-  elif ! git -C "$KERNEL_ROOT" apply --check --reverse "$OPI5_KERNEL_PATCH" 2>/dev/null; then
-    echo "Kernel patch does not apply: $OPI5_KERNEL_PATCH" >&2
+      git -C "$KERNEL_ROOT" commit -q -m "opi5: $(basename "$patch" .patch)" \
+      -- "${patched[@]}"
+  elif ! git -C "$KERNEL_ROOT" apply --check --reverse "$patch" 2>/dev/null; then
+    echo "Kernel patch does not apply: $patch" >&2
     exit 2
   fi
-fi
+done
 
 CLANG_BIN="$SOURCE/prebuilts/clang/host/linux-x86/clang-r596125/bin"
 export PATH="$CLANG_BIN:$PATH"
@@ -82,9 +82,11 @@ if [[ -n $OPI5_KERNEL_FRAGMENT ]]; then
   "$KERNEL_ROOT/scripts/kconfig/merge_config.sh" -m -O "$KERNEL_OUT" \
     "$KERNEL_OUT/.config" "$OPI5_KERNEL_FRAGMENT"
   make -C "$KERNEL_ROOT" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-  grep -qx 'CONFIG_R8169=y' "$KERNEL_OUT/.config" || {
-    echo "Kernel fragment did not enable CONFIG_R8169 for $OPI5_BOARD" >&2; exit 2;
-  }
+  for symbol in $OPI5_KERNEL_REQUIRED_SYMBOLS; do
+    grep -qx "$symbol=y" "$KERNEL_OUT/.config" || {
+      echo "Kernel fragment did not enable $symbol for $OPI5_BOARD" >&2; exit 2;
+    }
+  done
 fi
 "$ROOT/tools/trim-kernel-modules.sh" "$KERNEL_ROOT" "$KERNEL_OUT"
 make -C "$KERNEL_ROOT" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$OPI5_JOBS" Image dtbs modules
@@ -92,8 +94,16 @@ make -C "$KERNEL_ROOT" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$OPI5_JOB
 rsync -a --delete --exclude=.git/ "$STATIC_KERNEL/" "$KERNEL_PACKAGE/"
 install -m 0644 "$KERNEL_OUT/arch/arm64/boot/Image" "$KERNEL_PACKAGE/Image"
 install -m 0644 "$KERNEL_OUT/arch/arm64/boot/dts/rockchip/$OPI5_DTB" "$KERNEL_PACKAGE/$OPI5_DTB"
-if [[ -n $OPI5_UBOOT_FRAGMENT ]]; then
-  "$ROOT/tools/build-uboot.sh" --output "$KERNEL_PACKAGE/u-boot-rockchip.bin"
+case "${OPI5_UBOOT_SOURCE:-}" in
+  '') ;;
+  mainline) "$ROOT/tools/build-uboot.sh" --output "$KERNEL_PACKAGE/u-boot-rockchip.bin" ;;
+  vendor) "$ROOT/tools/build-uboot-vendor.sh" --output "$KERNEL_PACKAGE/u-boot-rockchip.bin" ;;
+  reference) "$ROOT/tools/fetch-uboot-plus.sh" --output "$KERNEL_PACKAGE/u-boot-rockchip.bin" ;;
+  *) echo "Unknown OPI5_UBOOT_SOURCE: $OPI5_UBOOT_SOURCE" >&2; exit 2 ;;
+esac
+# The board boots from SPI NOR, so the same blob also goes to the boot flash.
+if [[ -f $KERNEL_PACKAGE/u-boot-rockchip.bin ]]; then
+  printf 'SpiLoader: %s\n' "$KERNEL_PACKAGE/u-boot-rockchip.bin"
 fi
 opi5_write_boot_config "$KERNEL_PACKAGE"
 python3 "$ROOT/tools/render-boot-script.py" \
@@ -150,7 +160,7 @@ OPI5_IMAGE_PATH="$IMAGE_PATH" \
 "$ROOT/tools/verify-release.sh" \
   --profile "$OPI5_PROFILE" --widevine "$OPI5_WIDEVINE" --variant "$OPI5_VARIANT" \
   --build-id "$OPI5_SOURCE_ID" --source "$SOURCE" --android-out "$OPI5_ANDROID_OUT" --kernel-out "$KERNEL_OUT" \
-  --dtb "$OPI5_DTB" --product "$OPI5_PRODUCT_LABEL"
+  --dtb "$OPI5_DTB" --product "$OPI5_PRODUCT_LABEL" --usb-gadget "${OPI5_USB_GADGET:-}"
 "$ROOT/tools/write-release-metadata.sh" \
   --profile "$OPI5_PROFILE" --widevine "$OPI5_WIDEVINE" --variant "$OPI5_VARIANT" \
   --build-id "$OPI5_SOURCE_ID" \

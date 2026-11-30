@@ -22,6 +22,7 @@ if ! "$ROOT/build.sh" --board opi5-plus --target emmc "${ARGS[@]}" | tee "$LOG";
   exit 2
 fi
 IMAGE=$(sed -n 's/^Image: //p' "$LOG" | tail -n1)
+SPI=$(sed -n 's/^SpiLoader: //p' "$LOG" | tail -n1)
 rm -f "$LOG"
 [[ -n $IMAGE && -f $IMAGE ]] || { echo "Build reported no image" >&2; exit 2; }
 [[ -f $LOADER ]] || { echo "Missing maskrom loader: $LOADER" >&2; exit 2; }
@@ -30,10 +31,13 @@ TOOL=$("$ROOT/tools/build-rkdeveloptool.sh" | tail -n1)
 
 command=(pkexec "$ROOT/tools/emmc-maskrom.sh"
   --image "$IMAGE" --loader "$LOADER" --tool "$TOOL")
+# The board boots from SPI NOR; without this the eMMC is written but the old
+# boot loader stays in place.
+[[ -n $SPI && -f $SPI ]] && command+=(--spi-loader "$SPI")
 if [[ $FLASH == true ]]; then
   "${command[@]}"
 else
-  printf '\nWrite it to the board eMMC in maskrom mode with:\n'
+  printf '\nWrite the boot loader to SPI and the image to the eMMC in maskrom mode with:\n'
   printf '%q ' "${command[@]}"
   printf '\n'
 fi

@@ -1,0 +1,17 @@
+diff --git a/include/configs/rk3588_common.h b/include/configs/rk3588_common.h
+index 751e921..7cd196d 100644
+--- a/include/configs/rk3588_common.h
++++ b/include/configs/rk3588_common.h
+@@ -9,6 +9,12 @@
+ 
+ #include "rockchip-common.h"
+ 
++/* boot.scr is a legacy uImage; source needs the legacy image format. */
++#define CONFIG_IMAGE_FORMAT_LEGACY
++
++/* No display or USB console on the board: blink before bootcmd. */
++#define CONFIG_PREBOOT "led blue_led on; sleep 2; led blue_led off; sleep 1; led blue_led on; sleep 2; led blue_led off"
++
+ #define CONFIG_SPL_FRAMEWORK
+ #define CONFIG_SPL_TEXT_BASE		0x00000000
+ #define CONFIG_SPL_MAX_SIZE		0x00040000

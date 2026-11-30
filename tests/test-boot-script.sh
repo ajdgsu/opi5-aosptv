@@ -41,4 +41,20 @@ if python3 "$ROOT/tools/verify-boot-script.py" \
   exit 1
 fi
 
+# The shipped script must find the boot partition on either numbering: the
+# vendor U-Boot has the eMMC on mmc 1, the Ubuntu-Rockchip one on mmc 0. Its
+# hush has no `break`, so the first hit is latched in a variable instead.
+boot="$ROOT/sources/oss/device/opi/opi5_pro-kernel/boot.cmd"
+grep -q 'for boot_devnum_probe in 0 1' "$boot"
+grep -q 'setenv boot_devnum_found' "$boot"
+grep -q 'setenv boot_devnum ${boot_devnum_found}' "$boot"
+if grep -q '^ *break *$' "$boot"; then
+  echo "boot.cmd uses break, which this U-Boot hush does not have" >&2
+  exit 1
+fi
+# The config import overwrites boot_devnum, so the probe must run first.
+probe_line=$(grep -n 'boot_devnum_probe in' "$boot" | cut -d: -f1)
+import_line=$(grep -n 'env import' "$boot" | cut -d: -f1)
+[[ $probe_line -lt $import_line ]]
+
 echo "boot script tests passed"

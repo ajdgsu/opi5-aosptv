@@ -1,0 +1,25 @@
+# The board has no display or USB console in U-Boot, so a hang is invisible.
+# Blink the blue LED before bootcmd: steady blinking means U-Boot proper runs
+# and the failure is later, a dark LED means the SPL never got there.
+CONFIG_PREBOOT="led blue_led on; sleep 2; led blue_led off; sleep 1; led blue_led on; sleep 2; led blue_led off; sleep 1; led blue_led on; sleep 2; led blue_led off"
+
+# CONFIG_IMAGE_FORMAT_LEGACY is not a Kconfig symbol, so it comes from
+# config/uboot-vendor/patches instead: without it the source command executes
+# the boot.scr header as text and the script never runs.
+
+# The FIT carries the board tree, so the HWID lookup is not needed; when it
+# fails the board hangs before the console comes up.
+# CONFIG_ROCKCHIP_HWID_DTB is not set
+
+# The LED heartbeat needs the command; this tree does not select it.
+CONFIG_LED=y
+CONFIG_LED_GPIO=y
+CONFIG_CMD_LED=y
+
+# The shell generator drops the BL31 segments; the legacy python one keeps
+# them, which is what the working vendor image carries.
+CONFIG_SPL_FIT_GENERATOR="arch/arm/mach-rockchip/make_fit_atf.py"
+
+# "sleep" lives in cmd/misc.c under CMD_MISC in this tree, not under the
+# CMD_SLEEP name newer trees use.
+CONFIG_CMD_MISC=y

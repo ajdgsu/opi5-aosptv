@@ -1,0 +1,29 @@
+From: opi5-aosptv
+Subject: rk3588-orangepi-5-plus: add the blue LED
+
+The board has no display in U-Boot, so the boot script reports progress by
+blinking the user LED. The vendor DTS has no leds node at all, so every
+"led blue_led" fails and, being the first command in the script, aborts it.
+
+The LED sits on gpio3 RK_PA6, active high (the pin the mainline DTS uses).
+
+--- a/arch/arm/dts/rk3588-orangepi-5-plus.dts
++++ b/arch/arm/dts/rk3588-orangepi-5-plus.dts
+@@ -13,6 +13,17 @@
+ 	model = "RK3588 Orange Pi 5 Plus";
+ 	compatible = "rockchip,rk3588-orangepi-5-plus", "rockchip,rk3588";
+
++	leds {
++		compatible = "gpio-leds";
++		u-boot,dm-pre-reloc;
++
++		blue_led: led-blue {
++			label = "blue_led";
++			gpios = <&gpio3 RK_PA6 GPIO_ACTIVE_HIGH>;
++			u-boot,dm-pre-reloc;
++		};
++	};
++
+ 	adc-keys {
+ 		compatible = "adc-keys";
+ 		io-channels = <&saradc 1>;

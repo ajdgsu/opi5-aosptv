@@ -40,11 +40,20 @@ instead of being manifest projects:
 
 | Tool | Upstream | Pin |
 | --- | --- | --- |
-| Orange Pi 5 Plus U-Boot | `https://github.com/u-boot/u-boot` | tag `v2026.10` |
-| RK3588 BL31/DDR/SPL blobs | `https://github.com/armbian/rkbin` | `98f106532c684c1741c10d027566bfd3662a4698` |
+| Orange Pi 5 Plus U-Boot (vendor) | `https://github.com/orangepi-xunlong/u-boot-orangepi` | `5e34a2115e1dd9128892b828d869f74677361a78` |
+| RK3588 loader inis and blobs (vendor) | `https://github.com/rockchip-linux/rkbin` | `3e288fe814e059dd06833495f845cab04ac20a5c` |
+| Orange Pi 5 Plus U-Boot (mainline) | `https://github.com/u-boot/u-boot` | tag `v2026.10` |
+| RK3588 BL31/DDR blobs (mainline) | `https://github.com/armbian/rkbin` | `98f106532c684c1741c10d027566bfd3662a4698` |
 | `rkdeveloptool` | `https://github.com/rockchip-linux/rkdeveloptool` | `304f073752fd25c854e1bcf05d8e7f925b1f4e14` |
 
-The two RK3588 U-Boot patches in `config/uboot/patches` are copied from
+The Plus builds its U-Boot from the vendor tree. As a fallback,
+`OPI5_UBOOT_SOURCE=reference` takes the same U-Boot from the Ubuntu-Rockchip
+2.4.0 image (`https://github.com/Joshua-Riek/ubuntu-rockchip`, release
+`v2.4.0`, `ubuntu-24.04-preinstalled-server-arm64-orangepi-5-plus.img.xz`)
+with `tools/fetch-uboot-plus.sh`, which extracts sectors 64-24639 and checks
+the result. Mainline v2026.10 hangs before USB and carries no rk3588 display
+driver. The mainline recipe and its
+two RK3588 cold-boot patches in `config/uboot/patches` stay in the tree for a
+retest once a console is available; those patches are copied from
 `https://github.com/armbian/build` at
-`dff8ebe2f9bda19fe3f042f8d7563350602968cd`; the build recipe follows its
-`config/boards/orangepi5-plus.conf`.
+`dff8ebe2f9bda19fe3f042f8d7563350602968cd`.
